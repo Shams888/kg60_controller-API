@@ -1,0 +1,22 @@
+# config.yaml
+#
+# Settings for KG60Controller. Load with:
+#   kg60 = KG60Controller("config.yaml", logger=logger)
+#
+# Only "ip" is required - every other line has a working default in the
+# code if you delete it from here. Keep this file next to your script,
+# or pass a full path if it lives somewhere else.
+
+kg60:
+  # --- Network ---
+  ip: "192.168.10.200"     # KG60's IP address (set this to your permanent
+                           # IP once you've configured one with KG60Cnf)
+  port: 502                # Modbus TCP port (502 is the standard default)
+  unit_id: 1               # Modbus device/unit id
+
+  # --- Timing / retries ---
+  timeout: 3               # seconds to wait for a response before giving up
+  max_retries: 3           # how many times to retry ONE failed read/write
+                           # (each retry also gets one quick reconnect
+                           # attempt first if the connection is down)
+  retry_delay: 1           # seconds between those retries
