@@ -1,11 +1,8 @@
-# config.yaml
-#
 # Settings for KG60Controller. Load with:
-#   kg60 = KG60Controller("config.yaml", logger=logger)
+#   kg60 = KG60Controller("kg60_controller.yaml", logger=logger)
 #
 # Only "ip" is required - every other line has a working default in the
-# code if you delete it from here. Keep this file next to your script,
-# or pass a full path if it lives somewhere else.
+# code if you delete it from here. Keep this file next to main.py.
 
 kg60:
   # --- Network ---
@@ -14,9 +11,18 @@ kg60:
   port: 502                # Modbus TCP port (502 is the standard default)
   unit_id: 1               # Modbus device/unit id
 
-  # --- Timing / retries ---
+  # --- Timing / command retries ---
   timeout: 3               # seconds to wait for a response before giving up
   max_retries: 3           # how many times to retry ONE failed read/write
-                           # (each retry also gets one quick reconnect
-                           # attempt first if the connection is down)
-  retry_delay: 1           # seconds between those retries
+  retry_delay: 1           # seconds between those command retries
+
+  # --- Connection manager ---
+  reconnect_max_tries: 30  # unexpected disconnect: up to 30 reconnect tries
+                           # delay after try N is (1 + N) seconds
+
+  # --- Input logic ---
+  input_active_low: true   # raw LOW -> logical ACTIVE (NPN / sinking)
+
+  # --- Live YAML monitor (read-only, 0.2s poll) ---
+  live_yaml_path: "kg60_live.yaml"
+  live_yaml_poll_s: 0.2

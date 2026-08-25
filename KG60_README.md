@@ -1,32 +1,20 @@
-# KISAN KG60 [6050] Python Controller
+# KISAN KG60 [6050] Hardware Wiring Reference
 
-A simple Python wrapper for controlling a **KISAN KG60 [6050] Ethernet I/O module** over **Modbus TCP**.
+Software usage, project layout, connection manager, live YAML, and the Python API are in **[README.md](README.md)**.
 
-This project provides a clear interface for:
-
-- Connecting to the KG60 over Ethernet
-- Reading one or multiple digital inputs
-- Reading raw digital input states for troubleshooting
-- Reading one or multiple digital outputs
-- Writing one or multiple digital outputs
-- Automatic reconnect and retry handling
-- Loading communication settings from `kg60_controller.yaml`
-- Running the controller from another Python program
-- Running `kg60_controller.py` directly as a standalone hardware test
+This file is the hardware wiring and I/O reference for the **KISAN KG60 [6050]** Ethernet I/O module (Modbus TCP).
 
 ---
 
 # 1. Project Structure
 
-Keep the files together:
-
 ```text
-kisankg60/
-│
-├── kg60_controller.py
-├── kg60_controller.yaml
+kg60_controller-API/
 ├── main.py
-└── KG60_README.md
+├── kg60_controller.yaml
+├── README.md              # software usage
+├── KG60_README.md         # this wiring reference
+└── src/                   # controller library
 ```
 
 ---
