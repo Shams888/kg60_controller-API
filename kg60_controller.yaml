@@ -20,3 +20,10 @@ kg60:
                            # (each retry also gets one quick reconnect
                            # attempt first if the connection is down)
   retry_delay: 1           # seconds between those retries
+
+  # --- Background reconnection (new) ---
+  # If the KG60 drops off the network unexpectedly, a background thread
+  # keeps trying to reconnect FOREVER - there is no give-up count. This
+  # only caps the delay between attempts, so a long outage never makes
+  # recovery slower to notice than this many seconds.
+  reconnect_max_delay_s: 10

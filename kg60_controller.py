@@ -1,8 +1,9 @@
 import time
 import yaml
 
-from pymodbus.client import ModbusTcpClient
 from pymodbus.exceptions import ModbusException, ConnectionException
+
+from connection_manager import ConnectionManager, DEFAULT_RECONNECT_MAX_DELAY_S
 
 
 class KG60Controller:
@@ -40,73 +41,62 @@ class KG60Controller:
         # the input to GND when active.
         self.input_active_low = settings.get("input_active_low", True)
 
-        self.client = ModbusTcpClient(
+        # Unexpected disconnect: the connection manager retries forever,
+        # this only caps the delay between attempts (see
+        # connection_manager.py for why).
+        self.reconnect_max_delay_s = settings.get(
+            "reconnect_max_delay_s", DEFAULT_RECONNECT_MAX_DELAY_S
+        )
+
+        self.connection = ConnectionManager(
             self.ip,
-            port=self.port,
-            timeout=self.timeout,
+            self.port,
+            self.timeout,
+            logger=self.logger,
+            reconnect_max_delay_s=self.reconnect_max_delay_s,
         )
 
         self.logger.debug(
-            "Loaded KG60 config: ip={}, port={}, unit_id={}, input_active_low={}",
+            "Loaded KG60 config: ip={}, port={}, unit_id={}, input_active_low={}, "
+            "reconnect_max_delay_s={}",
             self.ip, self.port, self.unit_id, self.input_active_low,
+            self.reconnect_max_delay_s,
         )
 
     # ================================================================
     # CONNECTION
     # ================================================================
+    #
+    # All connection state now lives in ConnectionManager
+    # (connection_manager.py). It owns the client, the background
+    # reconnect thread, and the disconnect()-vs-drop() split. These three
+    # methods are thin delegations on purpose - nothing here should touch
+    # the socket directly.
 
     def connect(self):
-        try:
-            ok = self.client.connect()
-        except (ModbusException, ConnectionException, OSError) as exc:
-            self.logger.error("KG60 connection error: {}", exc)
-            return False
-
-        if ok:
-            self.logger.success(
-                "Connected to KG60 at {}:{}",
-                self.ip, self.port,
-            )
-        else:
-            self.logger.error(
-                "Failed to connect to KG60 at {}:{}",
-                self.ip, self.port,
-            )
-
-        return ok
+        return self.connection.connect()
 
     def disconnect(self):
-        self.client.close()
-        self.logger.info(
-            "Disconnected from KG60 at {}:{}",
-            self.ip, self.port,
-        )
+        self.connection.disconnect()
 
     def is_connected(self):
-        return self.client.connected
+        return self.connection.is_connected()
 
     def _ensure_connected(self):
-        if self.is_connected():
+        """Used by _with_retry(): a quick, single reconnect attempt before
+        giving up on ONE command. Ongoing recovery in the background is
+        ConnectionManager's job, not this method's."""
+
+        if self.connection.is_connected():
             return True
 
         self.logger.warning(
-            "KG60 disconnected - reconnecting to {}:{}",
+            "KG60 disconnected - attempting a quick reconnect to {}:{} "
+            "before this command",
             self.ip, self.port,
         )
 
-        try:
-            ok = self.client.connect()
-        except (ModbusException, ConnectionException, OSError) as exc:
-            self.logger.error("Reconnect failed: {}", exc)
-            return False
-
-        if ok:
-            self.logger.success(
-                "Reconnected to KG60 at {}:{}",
-                self.ip, self.port,
-            )
-
-        return ok
+        return self.connection.try_connect_once()
 
     # ================================================================
     # RETRY
@@ -135,7 +125,7 @@ class KG60Controller:
                     description, attempt, self.max_retries, exc,
                 )
 
-                self.client.close()
+                self.connection.drop(f"{description}: {exc}")
 
                 if attempt < self.max_retries:
                     time.sleep(self.retry_delay)
@@ -191,7 +181,7 @@ class KG60Controller:
 
         result = self._with_retry(
             "read input register",
-            lambda: self.client.read_input_registers(
+            lambda: self.connection.client.read_input_registers(
                 self.DIN_INPUT_REGISTER,
                 count=1,
                 device_id=self.unit_id,
@@ -319,7 +309,7 @@ class KG60Controller:
 
         result = self._with_retry(
             f"read Dout{address}",
-            lambda: self.client.read_coils(
+            lambda: self.connection.client.read_coils(
                 address,
                 count=1,
                 device_id=self.unit_id,
@@ -353,7 +343,7 @@ class KG60Controller:
 
         result = self._with_retry(
             "read Dout0-Dout7",
-            lambda: self.client.read_coils(
+            lambda: self.connection.client.read_coils(
                 0,
                 count=self.NUM_DOUT,
                 device_id=self.unit_id,
@@ -387,7 +377,7 @@ class KG60Controller:
 
         result = self._with_retry(
             f"write Dout{address}={value}",
-            lambda: self.client.write_coil(
+            lambda: self.connection.client.write_coil(
                 address,
                 value,
                 device_id=self.unit_id,
