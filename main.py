@@ -5,200 +5,375 @@ from loguru import logger
 from kg60_controller import KG60Controller
 
 
-CONFIG_PATH = Path(__file__).parent / "kg60_controller.yaml"
+BASE_DIR = Path(__file__).parent
+
+CONFIG_KG60_1 = BASE_DIR / "kg60_201.yaml"
+CONFIG_KG60_2 = BASE_DIR / "kg60_200.yaml"
+
+TEST_OUTPUT = 7
+MONITOR_CYCLES = 5
+MONITOR_DELAY = 1
+
 
 logger.add(
     "kg60_controller.log",
     rotation="1 MB",
     retention="30 days",
-    # Reads/writes happen on the calling thread, but the reconnect
-    # supervisor logs from its own background thread at the same time -
-    # enqueue=True routes every log call through a single queue so
-    # concurrent log lines from different threads can't interleave or
-    # corrupt each other.
     enqueue=True,
 )
 
 
+def connect_controller(name, controller):
+    """Start one controller and report its initial connection result."""
+
+    logger.info(
+        "Starting {} at {}:{}",
+        name,
+        controller.ip,
+        controller.port,
+    )
+
+    if controller.connect():
+        logger.success(
+            "{} connected successfully at {}:{}",
+            name,
+            controller.ip,
+            controller.port,
+        )
+        return True
+
+    logger.warning(
+        "{} not reachable at startup at {}:{} - "
+        "background reconnect will continue while the program runs",
+        name,
+        controller.ip,
+        controller.port,
+    )
+
+    return False
+
+
+def test_inputs(name, controller):
+    """Read raw/logical inputs from one KG60."""
+
+    logger.info("========== {} INPUT TEST ==========", name)
+
+    raw_inputs = controller.read_inputs_raw()
+    logical_inputs = controller.read_inputs()
+
+    logger.info(
+        "{} RAW Din0-Din5: {}",
+        name,
+        raw_inputs,
+    )
+
+    logger.info(
+        "{} LOGICAL Din0-Din5: {}",
+        name,
+        logical_inputs,
+    )
+
+    if raw_inputs is None or logical_inputs is None:
+        logger.error(
+            "{} input test FAILED - communication unavailable",
+            name,
+        )
+        return False
+
+    logger.success("{} input test PASSED", name)
+    return True
+
+
+def test_outputs(name, controller):
+    """Read outputs, toggle Dout3 ON/OFF, and verify readback."""
+
+    logger.info("========== {} OUTPUT TEST ==========", name)
+
+    outputs = controller.read_outputs()
+
+    logger.info(
+        "{} Dout0-Dout7 before test: {}",
+        name,
+        outputs,
+    )
+
+    if outputs is None:
+        logger.error(
+            "{} output test FAILED - could not read outputs",
+            name,
+        )
+        return False
+
+    # ------------------------------------------------------------
+    # ON TEST
+    # ------------------------------------------------------------
+
+    logger.info(
+        "{} turning Dout{} ON",
+        name,
+        TEST_OUTPUT,
+    )
+
+    if not controller.write_output(TEST_OUTPUT, True):
+        logger.error(
+            "{} Dout{} ON command could not be confirmed",
+            name,
+            TEST_OUTPUT,
+        )
+        return False
+
+    time.sleep(0.2)
+
+    state = controller.read_output(TEST_OUTPUT)
+
+    if state is not True:
+        logger.error(
+            "{} Dout{} ON readback FAILED: {}",
+            name,
+            TEST_OUTPUT,
+            state,
+        )
+
+        # Try to leave the output in the safe OFF state.
+        controller.write_output(TEST_OUTPUT, False)
+        return False
+
+    logger.success(
+        "{} Dout{} ON confirmed and read back correctly",
+        name,
+        TEST_OUTPUT,
+    )
+
+    # Keep output ON briefly so it can be observed physically.
+    time.sleep(2)
+
+    # ------------------------------------------------------------
+    # OFF TEST
+    # ------------------------------------------------------------
+
+    logger.info(
+        "{} turning Dout{} OFF",
+        name,
+        TEST_OUTPUT,
+    )
+
+    if not controller.write_output(TEST_OUTPUT, False):
+        logger.error(
+            "{} Dout{} OFF command could not be confirmed",
+            name,
+            TEST_OUTPUT,
+        )
+        return False
+
+    time.sleep(0.2)
+
+    state = controller.read_output(TEST_OUTPUT)
+
+    if state is not False:
+        logger.error(
+            "{} Dout{} OFF readback FAILED: {}",
+            name,
+            TEST_OUTPUT,
+            state,
+        )
+        return False
+
+    logger.success(
+        "{} Dout{} OFF confirmed and read back correctly",
+        name,
+        TEST_OUTPUT,
+    )
+
+    outputs = controller.read_outputs()
+
+    logger.info(
+        "{} Dout0-Dout7 after test: {}",
+        name,
+        outputs,
+    )
+
+    logger.success("{} output test PASSED", name)
+    return True
+
+
+def monitor_both(kg60_1, kg60_2):
+    """
+    Read both KG60 modules repeatedly.
+
+    This verifies that both controller objects can remain active in the
+    same Python process while their independent reconnect supervisors
+    are also running.
+    """
+
+    logger.info(
+        "========== DUAL-CONTROLLER MONITOR TEST =========="
+    )
+
+    for cycle in range(1, MONITOR_CYCLES + 1):
+
+        logger.info(
+            "Dual-controller monitor cycle {}/{}",
+            cycle,
+            MONITOR_CYCLES,
+        )
+
+        inputs_1 = kg60_1.read_inputs()
+        inputs_2 = kg60_2.read_inputs()
+
+        outputs_1 = kg60_1.read_outputs()
+        outputs_2 = kg60_2.read_outputs()
+
+        logger.info(
+            "KG60-201 | connected={} | inputs={} | outputs={}",
+            kg60_1.is_connected(),
+            inputs_1,
+            outputs_1,
+        )
+
+        logger.info(
+            "KG60-200 | connected={} | inputs={} | outputs={}",
+            kg60_2.is_connected(),
+            inputs_2,
+            outputs_2,
+        )
+
+        time.sleep(MONITOR_DELAY)
+
+
 def main():
 
-    kg60 = KG60Controller(CONFIG_PATH, logger=logger)
+    # ============================================================
+    # CREATE TWO COMPLETELY INDEPENDENT KG60 CONTROLLERS
+    # ============================================================
 
-    if not kg60.connect():
-        # Don't bail out here: connect() has already started the
-        # background reconnect supervisor regardless of whether this
-        # first attempt succeeded. The application continues without
-        # failing startup - reads below will return None and writes
-        # will return False until the supervisor connects. Note that
-        # THIS demo script still only runs its test sequence once and
-        # then exits via disconnect() below - it doesn't itself run
-        # forever waiting for the KG60. A real long-running vision
-        # application would instead sit in a continuous loop, so the
-        # background supervisor has an actual application lifetime to
-        # reconnect during.
-        logger.warning(
-            "KG60 not reachable at startup - continuing; background "
-            "reconnector will keep trying while this script runs"
-        )
+    kg60_1 = KG60Controller(
+        CONFIG_KG60_1,
+        logger=logger,
+    )
+
+    kg60_2 = KG60Controller(
+        CONFIG_KG60_2,
+        logger=logger,
+    )
 
     try:
 
-        # ============================================================
-        # 1. READ RAW INPUTS
-        # ============================================================
+        # ========================================================
+        # 1. CONNECT BOTH
+        # ========================================================
 
-        raw_inputs = kg60.read_inputs_raw()
+        logger.info(
+            "==============================================="
+        )
+        logger.info("CONNECTING BOTH KG60 CONTROLLERS")
+        logger.info(
+            "==============================================="
+        )
 
-        logger.debug("RAW inputs Din0-Din5: {}", raw_inputs)
+        connect_controller(
+            "KG60-201",
+            kg60_1,
+        )
 
-        # With nothing connected you may see:
-        #
-        # {0: True, 1: True, 2: True, 3: True, 4: True, 5: True}
-        #
-        # THIS IS NORMAL FOR KG60.
+        connect_controller(
+            "KG60-200",
+            kg60_2,
+        )
 
+        # ========================================================
+        # 2. TEST INPUTS ON BOTH
+        # ========================================================
 
-        # ============================================================
-        # 2. READ LOGICAL INPUTS
-        # ============================================================
+        input_1_ok = test_inputs(
+            "KG60-201",
+            kg60_1,
+        )
 
-        inputs = kg60.read_inputs()
+        input_2_ok = test_inputs(
+            "KG60-200",
+            kg60_2,
+        )
 
-        logger.info("LOGICAL inputs Din0-Din5: {}", inputs)
+        # ========================================================
+        # 3. TEST OUTPUTS ON KG60-201
+        # ========================================================
 
-        # With:
-        #
-        # input_active_low: true
-        #
-        # and nothing connected, this should normally be:
-        #
-        # {0: False, 1: False, 2: False, 3: False, 4: False, 5: False}
+        output_1_ok = test_outputs(
+            "KG60-201",
+            kg60_1,
+        )
 
+        # ========================================================
+        # 4. TEST OUTPUTS ON KG60-200
+        # ========================================================
 
-        # ============================================================
-        # 3. READ INDIVIDUAL INPUT
-        # ============================================================
+        output_2_ok = test_outputs(
+            "KG60-200",
+            kg60_2,
+        )
 
-        din0_raw = kg60.read_input_raw(0)
-        din0_active = kg60.read_input(0)
-        din2_raw = kg60.read_input_raw(2)
-        din2_active = kg60.read_input(2)
+        # ========================================================
+        # 5. MONITOR BOTH TOGETHER
+        # ========================================================
 
-        logger.debug("Din0 raw={} active={}", din0_raw, din0_active)
-        logger.debug("Din2 raw={} active={}", din2_raw, din2_active)
+        monitor_both(
+            kg60_1,
+            kg60_2,
+        )
 
+        # ========================================================
+        # 6. FINAL RESULT
+        # ========================================================
 
-        # ============================================================
-        # 4. READ ALL OUTPUTS
-        # ============================================================
+        logger.info(
+            "==============================================="
+        )
+        logger.info("FINAL DUAL-KG60 TEST RESULT")
+        logger.info(
+            "==============================================="
+        )
 
-        outputs = kg60.read_outputs()
+        logger.info(
+            "KG60-201 | inputs={} | outputs={}",
+            "PASS" if input_1_ok else "FAIL",
+            "PASS" if output_1_ok else "FAIL",
+        )
 
-        logger.info("Dout0-Dout7 before test: {}", outputs)
+        logger.info(
+            "KG60-200 | inputs={} | outputs={}",
+            "PASS" if input_2_ok else "FAIL",
+            "PASS" if output_2_ok else "FAIL",
+        )
 
+        all_ok = (
+            input_1_ok
+            and input_2_ok
+            and output_1_ok
+            and output_2_ok
+        )
 
-        # ============================================================
-        # 5. TURN DOUT3 ON
-        # ============================================================
-
-        logger.info("Turning Dout3 ON")
-
-        if kg60.write_output(3, True):
-            logger.success("Dout3 ON command confirmed")
-
-            time.sleep(0.2)
-            state = kg60.read_output(3)
-
-            if state is True:
-                logger.success("Dout3 readback after ON command: {}", state)
-            else:
-                logger.warning("Dout3 readback after ON command: {}", state)
+        if all_ok:
+            logger.success(
+                "DUAL KG60 TEST PASSED - both controllers "
+                "can read inputs and control outputs"
+            )
         else:
-            logger.error("Dout3 ON command could not be confirmed")
-
-
-        # Keep it ON for 3 seconds.
-        time.sleep(3)
-
-
-        # ============================================================
-        # 6. TURN DOUT3 OFF
-        # ============================================================
-
-        logger.info("Turning Dout3 OFF")
-
-        if kg60.write_output(3, False):
-            logger.success("Dout3 OFF command confirmed")
-
-            time.sleep(0.2)
-            state = kg60.read_output(3)
-
-            if state is False:
-                logger.success("Dout3 readback after OFF command: {}", state)
-            else:
-                logger.warning("Dout3 readback after OFF command: {}", state)
-        else:
-            logger.error("Dout3 OFF command could not be confirmed")
-
-
-        # ============================================================
-        # 7. READ ALL OUTPUTS AGAIN
-        # ============================================================
-
-        outputs = kg60.read_outputs()
-
-        logger.info("Dout0-Dout7 after test: {}", outputs)
-
-
-        # ============================================================
-        # 8. EXAMPLE VISION-SYSTEM LOGIC
-        # ============================================================
-
-        part_present = kg60.read_input(0)
-
-        if part_present is None:
-
-            logger.error("Could not read part-present sensor")
-
-        elif part_present:
-
-            logger.success("Part present - inspection can start")
-
-            # Example:
-            # inspection_passed = run_your_vision_model()
-
-            inspection_passed = True
-
-            # Always check write_output()'s return value before logging
-            # success - it means "the KG60 confirmed this command," not
-            # "we asked for it." Logging success before checking would
-            # claim a physical output changed when it might not have.
-            if inspection_passed:
-                if kg60.write_output(3, True):
-                    logger.success("Inspection PASS -> Dout3 ON confirmed")
-                else:
-                    logger.error(
-                        "Inspection PASS but Dout3 ON could not be confirmed"
-                    )
-
-            else:
-                if kg60.write_output(3, False):
-                    logger.warning("Inspection FAIL -> Dout3 OFF confirmed")
-                else:
-                    logger.error(
-                        "Inspection FAIL but Dout3 OFF could not be confirmed"
-                    )
-
-        else:
-
-            logger.info("No part detected")
-            if not kg60.write_output(3, False):
-                logger.error("No part detected but Dout3 OFF could not be confirmed")
-
+            logger.error(
+                "DUAL KG60 TEST FAILED - check the individual "
+                "results above"
+            )
 
     finally:
 
-        kg60.disconnect()
+        # ========================================================
+        # ALWAYS SHUT DOWN BOTH CONNECTION MANAGERS
+        # ========================================================
+
+        logger.info("Disconnecting KG60-201")
+        kg60_1.disconnect()
+
+        logger.info("Disconnecting KG60-200")
+        kg60_2.disconnect()
 
 
 if __name__ == "__main__":

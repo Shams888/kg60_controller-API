@@ -1,0 +1,16 @@
+kg60:
+  # --- Network ---
+  ip: "192.168.10.201"
+  port: 502
+  unit_id: 1
+
+  # --- Timing / command retries ---
+  timeout: 3
+  max_retries: 3
+  retry_delay: 1
+
+  # --- Background reconnection ---
+  reconnect_max_delay_s: 5
+
+  # --- Input behavior ---
+  input_active_low: true
