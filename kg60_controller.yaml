@@ -6,10 +6,15 @@
 # Only "ip" is required - every other line has a working default in the
 # code if you delete it from here. Keep this file next to your script,
 # or pass a full path if it lives somewhere else.
+#
+# Every value below is validated at startup - an invalid type or an
+# out-of-range value (e.g. a negative timeout, or input_active_low
+# written as a quoted "false" instead of false) raises immediately
+# instead of behaving unpredictably later.
 
 kg60:
   # --- Network ---
-  ip: "192.168.10.200"     # KG60's IP address (set this to your permanent
+  ip: "192.168.10.201"     # KG60's IP address (set this to your permanent
                            # IP once you've configured one with KG60Cnf)
   port: 502                # Modbus TCP port (502 is the standard default)
   unit_id: 1               # Modbus device/unit id
@@ -24,6 +29,7 @@ kg60:
   # --- Background reconnection (new) ---
   # If the KG60 drops off the network unexpectedly, a background thread
   # keeps trying to reconnect FOREVER - there is no give-up count. This
-  # only caps the delay between attempts, so a long outage never makes
-  # recovery slower to notice than this many seconds.
-  reconnect_max_delay_s: 10
+  # only caps the delay between attempts (1, 2, 3, 4, 5, 5, 5... seconds
+  # with this default), so a long outage never makes recovery slower to
+  # notice than this many seconds.
+  reconnect_max_delay_s: 5

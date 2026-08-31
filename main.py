@@ -8,8 +8,15 @@ from kg60_controller import KG60Controller
 CONFIG_PATH = Path(__file__).parent / "kg60_controller.yaml"
 
 logger.add(
-    "kbController.log",
+    "kg60_controller.log",
     rotation="1 MB",
+    retention="30 days",
+    # Reads/writes happen on the calling thread, but the reconnect
+    # supervisor logs from its own background thread at the same time -
+    # enqueue=True routes every log call through a single queue so
+    # concurrent log lines from different threads can't interleave or
+    # corrupt each other.
+    enqueue=True,
 )
 
 
@@ -18,8 +25,21 @@ def main():
     kg60 = KG60Controller(CONFIG_PATH, logger=logger)
 
     if not kg60.connect():
-        logger.error("Cannot start - KG60 connection failed")
-        return
+        # Don't bail out here: connect() has already started the
+        # background reconnect supervisor regardless of whether this
+        # first attempt succeeded. The application continues without
+        # failing startup - reads below will return None and writes
+        # will return False until the supervisor connects. Note that
+        # THIS demo script still only runs its test sequence once and
+        # then exits via disconnect() below - it doesn't itself run
+        # forever waiting for the KG60. A real long-running vision
+        # application would instead sit in a continuous loop, so the
+        # background supervisor has an actual application lifetime to
+        # reconnect during.
+        logger.warning(
+            "KG60 not reachable at startup - continuing; background "
+            "reconnector will keep trying while this script runs"
+        )
 
     try:
 
@@ -33,7 +53,7 @@ def main():
 
         # With nothing connected you may see:
         #
-        # [True, True, True, True, True, True]
+        # {0: True, 1: True, 2: True, 3: True, 4: True, 5: True}
         #
         # THIS IS NORMAL FOR KG60.
 
@@ -52,7 +72,7 @@ def main():
         #
         # and nothing connected, this should normally be:
         #
-        # [False, False, False, False, False, False]
+        # {0: False, 1: False, 2: False, 3: False, 4: False, 5: False}
 
 
         # ============================================================
@@ -84,7 +104,7 @@ def main():
         logger.info("Turning Dout3 ON")
 
         if kg60.write_output(3, True):
-            logger.success("Dout3 ON command sent successfully")
+            logger.success("Dout3 ON command confirmed")
 
             time.sleep(0.2)
             state = kg60.read_output(3)
@@ -93,6 +113,8 @@ def main():
                 logger.success("Dout3 readback after ON command: {}", state)
             else:
                 logger.warning("Dout3 readback after ON command: {}", state)
+        else:
+            logger.error("Dout3 ON command could not be confirmed")
 
 
         # Keep it ON for 3 seconds.
@@ -106,7 +128,7 @@ def main():
         logger.info("Turning Dout3 OFF")
 
         if kg60.write_output(3, False):
-            logger.success("Dout3 OFF command sent successfully")
+            logger.success("Dout3 OFF command confirmed")
 
             time.sleep(0.2)
             state = kg60.read_output(3)
@@ -115,6 +137,8 @@ def main():
                 logger.success("Dout3 readback after OFF command: {}", state)
             else:
                 logger.warning("Dout3 readback after OFF command: {}", state)
+        else:
+            logger.error("Dout3 OFF command could not be confirmed")
 
 
         # ============================================================
@@ -145,18 +169,31 @@ def main():
 
             inspection_passed = True
 
+            # Always check write_output()'s return value before logging
+            # success - it means "the KG60 confirmed this command," not
+            # "we asked for it." Logging success before checking would
+            # claim a physical output changed when it might not have.
             if inspection_passed:
-                logger.success("Inspection PASS -> Dout3 ON")
-                kg60.write_output(3, True)
+                if kg60.write_output(3, True):
+                    logger.success("Inspection PASS -> Dout3 ON confirmed")
+                else:
+                    logger.error(
+                        "Inspection PASS but Dout3 ON could not be confirmed"
+                    )
 
             else:
-                logger.warning("Inspection FAIL -> Dout3 OFF")
-                kg60.write_output(3, False)
+                if kg60.write_output(3, False):
+                    logger.warning("Inspection FAIL -> Dout3 OFF confirmed")
+                else:
+                    logger.error(
+                        "Inspection FAIL but Dout3 OFF could not be confirmed"
+                    )
 
         else:
 
             logger.info("No part detected")
-            kg60.write_output(3, False)
+            if not kg60.write_output(3, False):
+                logger.error("No part detected but Dout3 OFF could not be confirmed")
 
 
     finally:

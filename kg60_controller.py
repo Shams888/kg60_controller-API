@@ -19,9 +19,31 @@ class KG60Controller:
         self.logger = logger
 
         with open(config_path, "r") as f:
-            settings = yaml.safe_load(f) or {}
+            loaded = yaml.safe_load(f)
 
-        settings = settings.get("kg60", settings)
+        # Guard the YAML's overall shape before treating it like a
+        # config mapping - without this, a file that's a list, a plain
+        # scalar, or has "kg60:" pointing at something other than a
+        # mapping produces a confusing AttributeError/TypeError/KeyError
+        # from deep inside this method instead of one clear message.
+        if loaded is None:
+            loaded = {}
+        elif not isinstance(loaded, dict):
+            raise ValueError(
+                f"{config_path}: YAML root must be a mapping, "
+                f"got {type(loaded).__name__}"
+            )
+
+        settings = loaded.get("kg60", loaded)
+
+        if not isinstance(settings, dict):
+            raise ValueError(
+                f"{config_path}: 'kg60' section must be a mapping, "
+                f"got {type(settings).__name__}"
+            )
+
+        if "ip" not in settings:
+            raise ValueError(f"{config_path}: 'kg60.ip' is required")
 
         self.ip = settings["ip"]
         self.port = settings.get("port", 502)
@@ -48,6 +70,8 @@ class KG60Controller:
             "reconnect_max_delay_s", DEFAULT_RECONNECT_MAX_DELAY_S
         )
 
+        self._validate_config()
+
         self.connection = ConnectionManager(
             self.ip,
             self.port,
@@ -64,14 +88,72 @@ class KG60Controller:
         )
 
     # ================================================================
+    # CONFIG VALIDATION
+    # ================================================================
+
+    def _validate_config(self):
+        """Reject an obviously-wrong config at startup instead of
+        failing confusingly later - or worse, silently doing the wrong
+        thing. The motivating example: in YAML, "false" (a quoted
+        string) is truthy in Python, so a typo'd
+        input_active_low: "false"
+        would otherwise be silently treated as True forever."""
+
+        if not isinstance(self.ip, str) or not self.ip.strip():
+            raise ValueError(f"kg60.ip must be a non-empty string, got {self.ip!r}")
+
+        if type(self.port) is not int or not 1 <= self.port <= 65535:
+            raise ValueError(f"kg60.port must be an int 1-65535, got {self.port!r}")
+
+        if type(self.unit_id) is not int or not 0 <= self.unit_id <= 247:
+            raise ValueError(f"kg60.unit_id must be an int 0-247, got {self.unit_id!r}")
+
+        if (
+            not isinstance(self.timeout, (int, float))
+            or isinstance(self.timeout, bool)
+            or self.timeout <= 0
+        ):
+            raise ValueError(f"kg60.timeout must be a number > 0, got {self.timeout!r}")
+
+        if type(self.max_retries) is not int or self.max_retries < 1:
+            raise ValueError(
+                f"kg60.max_retries must be an int >= 1, got {self.max_retries!r}"
+            )
+
+        if (
+            not isinstance(self.retry_delay, (int, float))
+            or isinstance(self.retry_delay, bool)
+            or self.retry_delay < 0
+        ):
+            raise ValueError(
+                f"kg60.retry_delay must be a number >= 0, got {self.retry_delay!r}"
+            )
+
+        if (
+            not isinstance(self.reconnect_max_delay_s, (int, float))
+            or isinstance(self.reconnect_max_delay_s, bool)
+            or self.reconnect_max_delay_s <= 0
+        ):
+            raise ValueError(
+                "kg60.reconnect_max_delay_s must be a number > 0, "
+                f"got {self.reconnect_max_delay_s!r}"
+            )
+
+        if not isinstance(self.input_active_low, bool):
+            raise TypeError(
+                f"kg60.input_active_low must be true/false, got {self.input_active_low!r}"
+            )
+
+    # ================================================================
     # CONNECTION
     # ================================================================
     #
-    # All connection state now lives in ConnectionManager
-    # (connection_manager.py). It owns the client, the background
-    # reconnect thread, and the disconnect()-vs-drop() split. These three
-    # methods are thin delegations on purpose - nothing here should touch
-    # the socket directly.
+    # All connection state, and every Modbus transaction, now goes
+    # through ConnectionManager (connection_manager.py) - it owns the
+    # Modbus client privately, so nothing here touches it directly. It
+    # also owns the background reconnect thread and the
+    # disconnect()-vs-drop() split. These three methods are thin
+    # delegations on purpose.
 
     def connect(self):
         return self.connection.connect()
@@ -103,6 +185,20 @@ class KG60Controller:
     # ================================================================
 
     def _with_retry(self, description, action):
+        """`action` is a function of one argument: the live pymodbus
+        client. It's handed to ConnectionManager.execute() so the whole
+        transaction runs under the same lock as connect/close - see
+        connection_manager.py's execute() for why that matters.
+
+        Note there's no drop() call in the except block below anymore:
+        execute() now closes the socket itself, atomically, under its
+        own lock, the instant a communication error happens - see
+        connection_manager.py's execute(). Calling drop() again from
+        here, after execute() already returned, would touch a socket
+        that another thread may have already reconnected in the
+        meantime - that stale-drop race is exactly what moving the
+        close inside execute() avoids."""
+
         for attempt in range(1, self.max_retries + 1):
 
             if not self._ensure_connected():
@@ -117,15 +213,13 @@ class KG60Controller:
                 continue
 
             try:
-                result = action()
+                result = self.connection.execute(action)
 
             except (ModbusException, ConnectionException, OSError) as exc:
                 self.logger.error(
                     "{} communication error ({}/{}): {}",
                     description, attempt, self.max_retries, exc,
                 )
-
-                self.connection.drop(f"{description}: {exc}")
 
                 if attempt < self.max_retries:
                     time.sleep(self.retry_delay)
@@ -153,12 +247,24 @@ class KG60Controller:
     # ================================================================
 
     def _validate_din(self, address):
+        # type(x) is not int (rather than isinstance) on purpose: bool
+        # is a subclass of int in Python, so isinstance(True, int) is
+        # True - without this, write_output(True, True) would silently
+        # pass validation and target Dout1.
+        if type(address) is not int:
+            raise TypeError(
+                f"Din address must be int, got {type(address).__name__}"
+            )
         if not 0 <= address < self.NUM_DIN:
             raise ValueError(
                 f"Din address must be 0-{self.NUM_DIN - 1}, got {address}"
             )
 
     def _validate_dout(self, address):
+        if type(address) is not int:
+            raise TypeError(
+                f"Dout address must be int, got {type(address).__name__}"
+            )
         if not 0 <= address < self.NUM_DOUT:
             raise ValueError(
                 f"Dout address must be 0-{self.NUM_DOUT - 1}, got {address}"
@@ -172,6 +278,12 @@ class KG60Controller:
         for address in addresses:
             self._validate_dout(address)
 
+    def _validate_dout_value(self, value):
+        if not isinstance(value, bool):
+            raise TypeError(
+                f"Dout value must be bool, got {type(value).__name__}"
+            )
+
     # ================================================================
     # DIGITAL INPUTS - INTERNAL
     # ================================================================
@@ -181,7 +293,7 @@ class KG60Controller:
 
         result = self._with_retry(
             "read input register",
-            lambda: self.connection.client.read_input_registers(
+            lambda client: client.read_input_registers(
                 self.DIN_INPUT_REGISTER,
                 count=1,
                 device_id=self.unit_id,
@@ -238,6 +350,13 @@ class KG60Controller:
 
         if addresses is None:
             addresses = list(range(self.NUM_DIN))
+        else:
+            # list(...) rather than using addresses as given: a
+            # generator would get consumed by _validate_din_list()
+            # below and then be empty by the time the dict comprehension
+            # tries to iterate it again - silently returning {} instead
+            # of raising or returning the requested values.
+            addresses = list(addresses)
 
         self._validate_din_list(addresses)
 
@@ -309,7 +428,7 @@ class KG60Controller:
 
         result = self._with_retry(
             f"read Dout{address}",
-            lambda: self.connection.client.read_coils(
+            lambda client: client.read_coils(
                 address,
                 count=1,
                 device_id=self.unit_id,
@@ -338,12 +457,18 @@ class KG60Controller:
 
         if addresses is None:
             addresses = list(range(self.NUM_DOUT))
+        else:
+            # See the same list(...) conversion in read_inputs_raw() -
+            # a generator would otherwise be consumed by
+            # _validate_dout_list() below and silently return no
+            # results.
+            addresses = list(addresses)
 
         self._validate_dout_list(addresses)
 
         result = self._with_retry(
             "read Dout0-Dout7",
-            lambda: self.connection.client.read_coils(
+            lambda client: client.read_coils(
                 0,
                 count=self.NUM_DOUT,
                 device_id=self.unit_id,
@@ -369,15 +494,25 @@ class KG60Controller:
         Example:
             write_output(3, True)
             write_output(3, False)
+
+        Returns True only if the write was CONFIRMED (the KG60 sent
+        back a non-error response). Returns False if it was not
+        confirmed - which means "we don't know whether it happened,"
+        NOT "it definitely didn't happen." A timeout can occur after
+        the KG60 already applied the command but before its response
+        made it back over the network - write_coil is normally safe to
+        retry (ON->ON->ON), but a False return by itself doesn't prove
+        the output is still in its old state. Where that distinction
+        matters, read the output back afterwards to confirm its actual
+        state.
         """
 
         self._validate_dout(address)
-
-        value = bool(value)
+        self._validate_dout_value(value)
 
         result = self._with_retry(
             f"write Dout{address}={value}",
-            lambda: self.connection.client.write_coil(
+            lambda client: client.write_coil(
                 address,
                 value,
                 device_id=self.unit_id,
@@ -396,14 +531,29 @@ class KG60Controller:
                 3: False,
             })
 
-        Returns True only if every write succeeds.
+        Returns True only if every write succeeds. NOTE: this is not
+        atomic - writes are sent one at a time, in order. If a False
+        comes back, some of the requested outputs may already have been
+        written; it means "at least one write failed," not "nothing
+        happened." For outputs that must change together-or-not-at-all,
+        don't rely on this method to guarantee that.
+
+        That said, a BAD ARGUMENT (a non-int address or a non-bool
+        value anywhere in the dict) is checked for up front, before any
+        write is sent - so a local validation error still means ZERO
+        hardware writes, even though a mid-list network failure can
+        still leave some outputs changed and others not.
         """
 
-        self._validate_dout_list(values_by_address.keys())
+        items = list(values_by_address.items())
+
+        self._validate_dout_list(address for address, _ in items)
+        for _, value in items:
+            self._validate_dout_value(value)
 
         success = True
 
-        for address, value in values_by_address.items():
+        for address, value in items:
             if not self.write_output(address, value):
                 success = False
 
@@ -414,9 +564,25 @@ class KG60Controller:
     # ================================================================
 
     def __enter__(self):
+        # Startup policy: if the KG60 isn't reachable yet, don't fail
+        # hard - connect() has already started the background
+        # supervisor regardless of whether this first attempt
+        # succeeded, so we return self in a "waiting for KG60" state
+        # and let it catch up on its own. This is consistent with how
+        # a mid-run disconnect is already handled (reads return None,
+        # writes return False, nothing crashes) - there's no reason to
+        # treat "not connected yet at startup" any more harshly than
+        # "not connected right now" ten minutes into a run.
+        #
+        # Because __enter__() no longer raises here, there's no
+        # thread-leak risk either: Python only skips __exit__() when
+        # __enter__() raises, and this always returns normally.
         if not self.connect():
-            raise ConnectionError(
-                f"Could not connect to KG60 {self.ip}:{self.port}"
+            self.logger.warning(
+                "KG60 {}:{} not reachable at startup - continuing in a "
+                "degraded state; background reconnector will keep "
+                "trying and commands will work once it connects",
+                self.ip, self.port,
             )
 
         return self
@@ -438,8 +604,10 @@ if __name__ == "__main__":
     kg60 = KG60Controller(CONFIG_PATH, logger=logger)
 
     if not kg60.connect():
-        logger.error("Cannot start - KG60 connection failed")
-        raise SystemExit(1)
+        logger.warning(
+            "KG60 not reachable at startup - continuing in a degraded "
+            "state; background reconnector will keep trying"
+        )
 
     try:
         # ------------------------------------------------------------
