@@ -349,7 +349,7 @@ vb.add(tx,rx);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,IN_W-0.04,8),M.beam); beam.rotation.z=PI/2; beam.position.set(0,BEAM_Y,0.22); vb.add(beam);
 // top cover: one sliding unit (steel frame with an opening, housing, 2 downward cameras). The cameras are
 // fixed to the cover and travel with it. One double-acting pneumatic cylinder along the right side of the box
-// pushes it closed and pulls it back along two guide rails onto the rear support frame.
+// pushes it closed and pulls it back along two flat guide rails onto the rear support frame.
 const cover=new THREE.Group(); cover.position.set(0,BOX_TOP,0); vb.add(cover);
 cover.add(box(OUT_W-0.02,0.008,(OUT_D-IN_D)/2-0.01,M.steel,0,0.004,-(IN_D+OUT_D)/4));
 cover.add(box(OUT_W-0.02,0.008,(OUT_D-IN_D)/2-0.01,M.steel,0,0.004,(IN_D+OUT_D)/4));
@@ -377,30 +377,32 @@ label('<b>Top cover</b> · 1 sliding cylinder · 2 cameras · air shower',cover,
 const RAIL_END=-OUT_D/2-OUT_D-0.05;
 for(const s of[-1,1]){
   const x=s*(OUT_W/2-0.06);
-  vb.add(box(0.04,0.03,-RAIL_END-OUT_D/2,M.alu,x,BOX_TOP-0.015,(RAIL_END-OUT_D/2)/2));
+  vb.add(box(0.05,0.012,-RAIL_END-OUT_D/2,M.dark,x,BOX_TOP-0.006,(RAIL_END-OUT_D/2)/2));   // flat linear guide rail
+  vb.add(box(0.04,0.03,-RAIL_END-OUT_D/2,M.alu,x,BOX_TOP-0.027,(RAIL_END-OUT_D/2)/2));
   vb.add(box(0.045,BOX_TOP-0.03,0.045,M.alu,x,(BOX_TOP-0.03)/2,RAIL_END+0.03));
   vb.add(box(0.045,0.04,0.045,M.alu,x,0.25,(RAIL_END-OUT_D/2)/2));
 }
 { const body=cyl(0.038,0.95,M.alu,CYL_SIDE_X,BOX_TOP+COVER_CYL_Y,COVER_BODY_FRONT-0.475); body.rotation.x=PI/2; vb.add(body);
+  for(const z of[COVER_BODY_FRONT-0.02,COVER_BODY_FRONT-0.93]) vb.add(box(0.09,0.09,0.04,M.dark,CYL_SIDE_X,BOX_TOP+COVER_CYL_Y,z));   // end caps
   for(const z of[COVER_BODY_FRONT-0.02,COVER_BODY_FRONT-0.93]) vb.add(box(0.12,0.06,0.04,M.aluDark,OUT_W/2,BOX_TOP+0.02,z)); }
 vb.add(box(OUT_W-0.1,0.04,0.04,M.alu,0,BOX_TOP-0.015,RAIL_END+0.03));
 const coverRods=[];
 { const r=cyl(0.014,1,M.steel,CYL_SIDE_X,BOX_TOP+COVER_CYL_Y,0,16); r.rotation.x=PI/2; vb.add(r); coverRods.push(r); }
-// bottom plate (lift) with the 2 bottom cameras, on two pneumatic cylinders
+// bottom plate (lift) with the 2 bottom cameras, on one thick pneumatic cylinder in the centre
 const plate=new THREE.Group(); vb.add(plate);
 plate.add(box(0.46,0.02,0.40,M.steel,0,-0.01,0));
 plate.add(box(0.46,0.13,0.40,M.wall,0,-0.09,0));
 for(const x of[-0.1,0.1]) camera3d(x,-0.04,0,[0,1,0],plate,'stage2');
-const rods=[], CYL_X=0.17;
-for(const x of[-CYL_X,CYL_X]){
-  vb.add(cyl(0.04,0.5,M.alu,x,0.45,-0.14,24));
-  const r=cyl(0.015,1,M.steel,x,0,-0.14,16); vb.add(r); rods.push(r);
-}
-label('<b>Bottom plate</b> · 2 cylinders · 2 cameras',plate,0.34,-0.05,0.2);
+const rods=[];
+vb.add(cyl(0.075,0.5,M.alu,0,0.45,0,32));
+for(const y of[0.2,0.7]) vb.add(box(0.17,0.035,0.17,M.dark,0,y,0));   // end caps
+vb.add(box(0.3,0.03,0.3,M.aluDark,0,0.17,0));                           // mounting plate on the frame
+{ const r=cyl(0.03,1,M.steel,0,0,0,20); vb.add(r); rods.push(r); }
+label('<b>Bottom plate</b> · 1 centre cylinder · 2 cameras',plate,0.34,-0.05,0.2);
 // limit switches (lit while their DIN is ON)
 const sensorMats={};
 function sensor(id,x,y,z,parent=vb){const m=std(0x39424a,.5,.2,{emissive:0x22ff66,emissiveIntensity:0}); const s=box(0.03,0.03,0.05,m,x,y,z); parent.add(s); sensorMats[id]=m; return s;}
-sensor('b_di0',-CYL_X-0.05,0.25,-0.14); sensor('b_di1',-CYL_X-0.05,0.68,-0.14); sensor('b_di4',CYL_X+0.05,0.68,-0.14);
+sensor('b_di0',-0.11,0.3,0); sensor('b_di1',-0.11,0.64,0); sensor('b_di4',0.11,0.64,0);
 sensor('b_di2',0.3,BOX_TOP+0.02,OUT_D/2+0.03); sensor('b_di3',0.3,BOX_TOP+0.02,RAIL_END-0.04);
 
 // KG60 boards: KISAN KG60 Ethernet I/O module (yellow housing, white label, green terminal strips)
@@ -516,7 +518,7 @@ function beltMoving(t,x0){ return x0<0 ? (t>=27&&t<33) : (t>=31&&t<36); }
 function applyTime(t){
   const pl=plateLow(t), plateY=lerp(PLATE_UP,PLATE_DN,pl);
   plate.position.set(0,plateY,0);
-  for(const r of rods){ const top=plateY-0.15, bot=0.7; r.scale.y=Math.max(0.01,top-bot); r.position.y=(top+bot)/2; }
+  for(const r of rods){ const top=plateY-0.155, bot=0.72; r.scale.y=Math.max(0.01,top-bot); r.position.y=(top+bot)/2; }
   const cz=-(1-coverClosed(t))*OUT_D; cover.position.z=cz;
   for(const r of coverRods){ const front=cz+COVER_BRACKET_Z-0.025, back=COVER_BODY_FRONT; r.scale.y=Math.max(0.01,front-back); r.position.z=(front+back)/2; }
   const g1=loaderAt(t), g2=unloaderAt(t); applyGantry(G1,g1); applyGantry(G2,g2);
