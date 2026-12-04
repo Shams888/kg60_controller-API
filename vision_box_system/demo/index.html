@@ -117,6 +117,7 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,
           <button type="button" data-v="cell" aria-pressed="true">Cell</button>
           <button type="button" data-v="box" aria-pressed="false">Box</button>
           <button type="button" data-v="gantry" aria-pressed="false">Follow gantry</button>
+          <button type="button" data-v="kg60" aria-pressed="false">KG60</button>
         </div>
         <button class="btn" id="xray" type="button" aria-pressed="true">See-through walls</button>
         <button class="btn" id="lblToggle" type="button" aria-pressed="true">Labels</button>
@@ -172,6 +173,11 @@ const PI=Math.PI;
    TIMELINE — everything below is keyed to the video's own clock (seconds).
    Gantry moves were matched to the CCTV clip by eye; the KG60 signals follow
    the cycle in config/run.yaml and the rev 0.3 I/O document.
+   Cycle: the unloading gantry grips the block on the raised plate and holds it
+   in place; the plate lowers away for the bottom cameras; the gantry lifts the
+   block while the plate rises and takes it to the outfeed; the loading gantry
+   places the next block from the infeed on the raised plate; the plate lowers,
+   the cover slides closed and the first stage captures.
    ===================================================================== */
 const DURATION_FALLBACK=73.7;
 
@@ -180,44 +186,49 @@ const SIGNALS=[
   {grp:'KG60-BOX · 192.168.21.200'},
   {id:'b_do3',ch:'DOUT3',dir:'out',name:'Air shower',on:'ON',off:'OFF',init:0,ev:[[2.0,1],[5.05,0],[49.5,1],[52.55,0],[57.0,1],[60.05,0]]},
   {id:'b_do4',ch:'DOUT4',dir:'out',name:'Top cover',on:'CLOSE',off:'OPEN',init:1,ev:[[2.0,0],[50.75,1],[57.0,0]]},
-  {id:'b_do5',ch:'DOUT5',dir:'out',name:'Bottom plate',on:'LOWER',off:'RAISE',init:1,ev:[[3.85,0],[15.05,1],[19.6,0],[49.5,1],[58.85,0],[70.05,1]]},
-  {id:'b_di0',ch:'DIN0',dir:'in',name:'Plate lowered',init:1,ev:[[3.95,0],[16.25,1],[19.7,0],[50.7,1],[58.95,0],[71.25,1]]},
-  {id:'b_di1',ch:'DIN1',dir:'in',name:'Plate raised',init:0,ev:[[5.05,1],[15.15,0],[20.8,1],[49.6,0],[60.05,1],[70.15,0]]},
+  {id:'b_do5',ch:'DOUT5',dir:'out',name:'Bottom plate',on:'LOWER',off:'RAISE',init:1,ev:[[3.85,0],[13.9,1],[19.6,0],[49.5,1],[58.85,0],[69.3,1]]},
+  {id:'b_di0',ch:'DIN0',dir:'in',name:'Plate lowered',init:1,ev:[[3.95,0],[15.1,1],[19.7,0],[50.7,1],[58.95,0],[70.5,1]]},
+  {id:'b_di1',ch:'DIN1',dir:'in',name:'Plate raised',init:0,ev:[[5.05,1],[14.0,0],[20.8,1],[49.6,0],[60.05,1],[69.4,0]]},
   {id:'b_di2',ch:'DIN2',dir:'in',name:'Cover closed',init:1,ev:[[2.1,0],[52.55,1],[57.1,0]]},
   {id:'b_di3',ch:'DIN3',dir:'in',name:'Cover opened',init:0,ev:[[3.8,1],[50.85,0],[58.8,1]]},
-  {id:'b_di4',ch:'DIN4',dir:'in',name:'Plate raised (2nd)',init:0,ev:[[5.1,1],[15.15,0],[20.85,1],[49.6,0],[60.1,1],[70.15,0]]},
-  {id:'b_di5',ch:'DIN5',dir:'in',name:'Box clear (product sensor)',init:1,ev:[[4.25,0],[13.8,1],[47.5,0],[50.1,1],[59.25,0],[69.2,1]]},
+  {id:'b_di4',ch:'DIN4',dir:'in',name:'Plate raised (2nd)',init:0,ev:[[5.1,1],[14.0,0],[20.85,1],[49.6,0],[60.1,1],[69.4,0]]},
+  {id:'b_di5',ch:'DIN5',dir:'in',name:'Box clear (product sensor)',init:1,ev:[[4.25,0],[19.8,1],[47.5,0],[50.1,1],[59.25,0]]},
   {grp:'KG60-PLC · 192.168.11.200'},
   {id:'p_do7',ch:'DOUT7',dir:'out',name:'Input product request',init:0,ev:[[21.0,1],[49.05,0]]},
-  {id:'p_do6',ch:'DOUT6',dir:'out',name:'1st stage completed',init:0,ev:[[5.2,1],[15.05,0],[60.2,1],[70.05,0]]},
+  {id:'p_do6',ch:'DOUT6',dir:'out',name:'1st stage completed',init:0,ev:[[5.2,1],[13.85,0],[60.2,1],[69.25,0]]},
   {id:'p_do5',ch:'DOUT5',dir:'out',name:'Product remove request',init:0,ev:[[19.6,1],[20.8,0]]},
   {id:'p_do2',ch:'DOUT2',dir:'out',name:'Product is NG',init:0,ev:[]},
-  {id:'p_di0',ch:'DIN0',dir:'in',name:'Gantry ready (clear of box)',fn:t=>Math.abs(gantryAt(t).x)>0.6?1:0},
+  {id:'p_di0',ch:'DIN0',dir:'in',name:'Gantries ready (clear of box)',fn:t=>Math.abs(loaderAt(t).x)>0.6&&Math.abs(unloaderAt(t).x)>0.6?1:0},
   {id:'p_di1',ch:'DIN1',dir:'in',name:'Input product completed',init:0,ev:[[49.0,1],[51.0,0]]},
-  {id:'p_di2',ch:'DIN2',dir:'in',name:'Remove product completed',init:0,ev:[[30.2,1],[32.5,0]]},
-  {id:'p_di3',ch:'DIN3',dir:'in',name:'2nd stage arrived',init:0,ev:[[15.0,1],[20.5,0],[70.0,1]]},
+  {id:'p_di2',ch:'DIN2',dir:'in',name:'Remove product completed',init:0,ev:[[28.6,1],[31.0,0]]},
+  {id:'p_di3',ch:'DIN3',dir:'in',name:'2nd stage arrived (held)',init:0,ev:[[13.8,1],[21.0,0],[69.2,1]]},
 ];
-// camera captures (box lights on): first stage = 7 top/side cameras, second = 2 bottom cameras
-const CAPTURES=[{s:0,e:1.9,stage:1},{s:16.0,e:19.4,stage:2},{s:52.7,e:57.0,stage:1},{s:70.6,e:99,stage:2}];
+// camera captures (box lights on): first stage = 5 side + 2 top-cover cameras, second = 2 bottom cameras
+const CAPTURES=[{s:0,e:1.9,stage:1},{s:15.5,e:19.4,stage:2},{s:52.7,e:57.0,stage:1},{s:70.8,e:99,stage:2}];
 // gantry keyframes: [t, x, part-bottom height, gripper open 0..1]
-const GANTRY=[
-  [0,-1.45,1.95,1],[5.5,-1.45,1.95,1],[10.5,0,1.95,1],[13.0,0,1.36,1],[13.6,0,1.36,0],[14.6,0,1.62,0],[20.0,0,1.62,0],
-  [22.0,0,1.95,0],[26.0,1.25,1.95,0],[29.5,1.25,0.85,0],[30.1,1.25,0.85,1],[33.0,1.25,1.95,1],[36.0,2.2,1.95,1],
-  [39.5,2.2,0.85,1],[40.1,2.2,0.85,0],[43.0,2.2,1.95,0],[46.0,0,1.95,0],[47.6,0,1.36,0],[48.2,0,1.36,1],[50.0,0,1.95,1],
-  [54.0,-1.45,1.95,1],[61.5,-1.45,1.95,1],[66.0,0,1.95,1],[68.4,0,1.36,1],[69.0,0,1.36,0],[69.8,0,1.62,0],[99,0,1.62,0],
+// loading gantry: home over the infeed (x = -1.7); unloading gantry: home over the outfeed (x = +1.7)
+const LOADER=[
+  [0,-1.7,1.95,1],[21.5,-1.7,1.95,1],[24.0,-1.7,0.85,1],[24.6,-1.7,0.85,0],[27.0,-1.7,1.95,0],[42.0,-1.7,1.95,0],
+  [46.0,0,1.95,0],[47.6,0,1.36,0],[48.2,0,1.36,1],[50.0,0,1.95,1],[54.0,-1.7,1.95,1],[99,-1.7,1.95,1],
+];
+const UNLOADER=[
+  [0,1.7,1.95,1],[5.5,1.7,1.95,1],[10.5,0,1.95,1],[13.0,0,1.36,1],[13.6,0,1.36,0],[19.6,0,1.36,0],
+  [21.0,0,1.95,0],[25.0,1.7,1.95,0],[27.9,1.7,0.85,0],[28.5,1.7,0.85,1],[31.0,1.7,1.95,1],[61.5,1.7,1.95,1],
+  [66.0,0,1.95,1],[68.4,0,1.36,1],[69.0,0,1.36,0],[99,0,1.36,0],
 ];
 const STEPS=[
-  [0,'Step 5','First stage: the 7 top and side cameras capture with the cover closed and the plate lowered.'],
-  [2.0,'Step 6','Cover opens (DOUT4 off), then the plate rises (DOUT5 off). The air shower runs during the travel.'],
-  [5.2,'Steps 7–8','DOUT6 First Stage Completed is held ON. The gantry comes in and lifts the block to the second vision position.'],
-  [15.0,'Steps 9–10','DIN3 2nd Stage Arrived, so DOUT6 drops. The plate lowers and the 2 bottom cameras capture.'],
-  [19.5,'Steps 12–15','Result OK: DOUT5 Product Remove Request ON, plate rises. DIN5 already reads clear, so DOUT5 drops after the 1.2 s blanking.'],
-  [21.0,'Steps 1–3','Next cycle: DIN4 and DIN5 are checked, DOUT7 Input Product Request is held. The gantry unloads the block to the outfeed and brings the next one.'],
-  [49.0,'Steps 4–5','DIN1 Input Product Completed, so DOUT7 drops. Plate lowers, cover closes (DOUT4 on), air shower on.'],
-  [52.7,'Step 5','First stage: the 7 top and side cameras capture.'],
-  [57.0,'Step 6','Cover opens, then the plate rises; air shower during the travel.'],
-  [60.2,'Steps 7–8','DOUT6 held again. The gantry returns and lifts the block.'],
-  [70.0,'Steps 9–10','DIN3 2nd Stage Arrived, DOUT6 drops; plate lowers, bottom cameras capture.'],
+  [0,'Step 5','First stage: cover closed, plate lowered. The 5 side cameras and the 2 cameras in the top cover capture.'],
+  [2.0,'Step 6','The cover slides back on its cylinder (DOUT4 off), then the plate raises the block (DOUT5 off). Air shower during the travel.'],
+  [5.2,'Steps 7–8','DOUT6 First Stage Completed is held ON. The unloading gantry comes in and grips the block on the raised plate, holding it in place.'],
+  [13.8,'Steps 9–10','DIN3 2nd Stage Arrived, so DOUT6 drops. The plate lowers away from the held block and the 2 bottom cameras capture.'],
+  [19.6,'Steps 12–15','Result OK: DOUT5 Product Remove Request ON. The gantry lifts the block while the plate rises; DOUT5 drops after the 1.2 s blanking.'],
+  [21.0,'Steps 1–3','DOUT7 Input Product Request is held. The unloading gantry puts the block on the outfeed; the loading gantry picks the next one from the infeed.'],
+  [46.0,'Step 3','The loading gantry places the block on the raised plate, opens and moves up.'],
+  [49.0,'Steps 4–5','DIN1 Input Product Completed, so DOUT7 drops. The plate lowers, then the cover slides closed (DOUT4 on). Air shower on.'],
+  [52.7,'Step 5','First stage: the 5 side and 2 top-cover cameras capture.'],
+  [57.0,'Step 6','The cover slides back, then the plate raises the block; air shower during the travel.'],
+  [60.2,'Steps 7–8','DOUT6 held again. The unloading gantry returns and grips the block in place.'],
+  [69.2,'Steps 9–10','DIN3 2nd Stage Arrived, DOUT6 drops; the plate lowers away and the bottom cameras capture.'],
 ];
 
 function valueAt(sig,t){
@@ -234,21 +245,21 @@ function actuator(sig,travel){
     const d=Math.abs(s.to-s.p0); if(d<1e-9) return s.to; return s.p0+(s.to-s.p0)*ease(clamp((t-s.t0)/(travel*d))); };
 }
 const plateLow=actuator(SIG.b_do5,1.2);   // 1 = lowered
-const coverClosed=actuator(SIG.b_do4,1.8); // 1 = closed
-function gantryAt(t){
-  let i=0; while(i<GANTRY.length-2&&GANTRY[i+1][0]<=t) i++;
-  const a=GANTRY[i], b=GANTRY[i+1], u=ease(clamp((t-a[0])/(b[0]-a[0])));
+const coverClosed=actuator(SIG.b_do4,1.8); // 1 = closed (slid forward over the box)
+function track(K,t){
+  let i=0; while(i<K.length-2&&K[i+1][0]<=t) i++;
+  const a=K[i], b=K[i+1], u=ease(clamp((t-a[0])/(b[0]-a[0])));
   return {x:lerp(a[1],b[1],u),y:lerp(a[2],b[2],u),open:lerp(a[3],b[3],u)};
 }
+const loaderAt=t=>track(LOADER,t), unloaderAt=t=>track(UNLOADER,t);
 
 /* ===================== geometry (metres) ===================== */
 const BASE_TOP=0.9, BOX_TOP=1.42, IN_W=0.78, IN_D=0.59, HS=0.135;
 const OUT_W=IN_W+2*HS, OUT_D=IN_D+2*HS;
 const PLATE_UP=1.36, PLATE_DN=1.06, BEAM_Y=1.39;
 const PART={w:0.42,h:0.22,d:0.38};
-const OUT_X=1.25, IN_X=2.2, STATION_TOP=0.85;
-const RAIL_Y=2.75;
-
+const STATION_TOP=0.85, PICK_X=1.7;   // infeed pick at -PICK_X, outfeed drop at +PICK_X
+const RAIL_Y=2.75, POST_X=3.05;
 /* ===================== renderer / scene ===================== */
 const stage=document.getElementById('stage');
 let renderer;
@@ -326,15 +337,37 @@ for(const x of[-0.3,0.3]) for(const z of[-0.2,0.2]){
   vb.add(cyl(0.012,0.05,M.steel,x,BOX_TOP-0.06,z,12));
   const c=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.3,16,1,true),M.air); c.position.set(x,BOX_TOP-0.24,z); vb.add(c); airCones.push(c);
 }
-// top cover with its 2 cameras, hinged at the back edge (opens backwards)
-const coverPivot=new THREE.Group(); coverPivot.position.set(0,BOX_TOP,-OUT_D/2); vb.add(coverPivot);
-const cover=new THREE.Group(); coverPivot.add(cover);
-cover.add(box(OUT_W-0.02,0.008,OUT_D-0.02,M.steel,0,0.004,OUT_D/2));
-cover.add(box(IN_W,HS,IN_D,M.wall,0,HS/2+0.008,OUT_D/2));
-for(const x of[-IN_W/2,IN_W/2]) for(const z of[OUT_D/2-IN_D/2,OUT_D/2+IN_D/2]) cover.add(box(0.035,HS,0.035,M.alu,x,HS/2+0.008,z));
-for(const x of[-0.1,0.1]) camera3d(x,0.02,OUT_D/2,[0,-1,0],cover,'stage1');
-label('<b>Top cover</b> · 2 cameras',cover,0,HS+0.1,OUT_D/2);
-// bottom plate (lift) with the 2 bottom cameras, on two cylinders
+// top cover: one sliding unit (steel frame with an opening, housing, 2 downward cameras). The cameras are
+// fixed to the cover and travel with it. One double-acting pneumatic cylinder along the right side of the box
+// pushes it closed and pulls it back along two guide rails onto the rear support frame.
+const cover=new THREE.Group(); cover.position.set(0,BOX_TOP,0); vb.add(cover);
+cover.add(box(OUT_W-0.02,0.008,(OUT_D-IN_D)/2-0.01,M.steel,0,0.004,-(IN_D+OUT_D)/4));
+cover.add(box(OUT_W-0.02,0.008,(OUT_D-IN_D)/2-0.01,M.steel,0,0.004,(IN_D+OUT_D)/4));
+cover.add(box((OUT_W-IN_W)/2-0.01,0.008,IN_D,M.steel,-(IN_W+OUT_W)/4,0.004,0));
+cover.add(box((OUT_W-IN_W)/2-0.01,0.008,IN_D,M.steel,(IN_W+OUT_W)/4,0.004,0));
+{ const hsg=box(IN_W,HS,IN_D,M.wall,0,HS/2+0.008,0); hsg.castShadow=false; cover.add(hsg); }
+for(const x of[-IN_W/2,IN_W/2]) for(const z of[-IN_D/2,IN_D/2]) cover.add(box(0.035,HS,0.035,M.alu,x,HS/2+0.008,z));
+for(const z of[-IN_D/2,IN_D/2]) cover.add(box(IN_W,0.03,0.03,M.alu,0,HS+0.008,z));
+for(const x of[-IN_W/2,IN_W/2]) cover.add(box(0.03,0.03,IN_D,M.alu,x,HS+0.008,0));
+cover.add(box(0.36,0.025,0.06,M.aluDark,0,HS*0.75,0));               // camera bracket across the housing
+for(const x of[-0.1,0.1]) camera3d(x,HS*0.55,0,[0,-1,0],cover,'stage1');
+const COVER_BRACKET_Z=OUT_D/2-0.04, CYL_SIDE_X=OUT_W/2+0.05, COVER_CYL_Y=0.05, COVER_BODY_FRONT=-OUT_D/2-0.07;
+cover.add(box(0.09,0.03,0.05,M.aluDark,OUT_W/2+0.035,COVER_CYL_Y,COVER_BRACKET_Z));                // rod-end bracket
+label('<b>Top cover</b> · 1 sliding cylinder · 2 cameras',cover,0,HS+0.12,0);
+// rear support frame (guide rails) that the cover slides back onto, and the cover cylinder
+const RAIL_END=-OUT_D/2-OUT_D-0.05;
+for(const s of[-1,1]){
+  const x=s*(OUT_W/2-0.06);
+  vb.add(box(0.04,0.03,-RAIL_END-OUT_D/2,M.alu,x,BOX_TOP-0.015,(RAIL_END-OUT_D/2)/2));
+  vb.add(box(0.045,BOX_TOP-0.03,0.045,M.alu,x,(BOX_TOP-0.03)/2,RAIL_END+0.03));
+  vb.add(box(0.045,0.04,0.045,M.alu,x,0.25,(RAIL_END-OUT_D/2)/2));
+}
+{ const body=cyl(0.038,0.95,M.alu,CYL_SIDE_X,BOX_TOP+COVER_CYL_Y,COVER_BODY_FRONT-0.475); body.rotation.x=PI/2; vb.add(body);
+  for(const z of[COVER_BODY_FRONT-0.02,COVER_BODY_FRONT-0.93]) vb.add(box(0.12,0.06,0.04,M.aluDark,OUT_W/2,BOX_TOP+0.02,z)); }
+vb.add(box(OUT_W-0.1,0.04,0.04,M.alu,0,BOX_TOP-0.015,RAIL_END+0.03));
+const coverRods=[];
+{ const r=cyl(0.014,1,M.steel,CYL_SIDE_X,BOX_TOP+COVER_CYL_Y,0,16); r.rotation.x=PI/2; vb.add(r); coverRods.push(r); }
+// bottom plate (lift) with the 2 bottom cameras, on two pneumatic cylinders
 const plate=new THREE.Group(); vb.add(plate);
 plate.add(box(0.46,0.02,0.40,M.steel,0,-0.01,0));
 plate.add(box(0.46,0.13,0.40,M.wall,0,-0.09,0));
@@ -344,50 +377,84 @@ for(const x of[-CYL_X,CYL_X]){
   vb.add(cyl(0.04,0.5,M.alu,x,0.45,-0.14,24));
   const r=cyl(0.015,1,M.steel,x,0,-0.14,16); vb.add(r); rods.push(r);
 }
-label('<b>Bottom plate</b> · 2 cameras',plate,0.34,-0.05,0.2);
+label('<b>Bottom plate</b> · 2 cylinders · 2 cameras',plate,0.34,-0.05,0.2);
 // limit switches (lit while their DIN is ON)
 const sensorMats={};
 function sensor(id,x,y,z,parent=vb){const m=std(0x39424a,.5,.2,{emissive:0x22ff66,emissiveIntensity:0}); const s=box(0.03,0.03,0.05,m,x,y,z); parent.add(s); sensorMats[id]=m; return s;}
 sensor('b_di0',-CYL_X-0.05,0.25,-0.14); sensor('b_di1',-CYL_X-0.05,0.68,-0.14); sensor('b_di4',CYL_X+0.05,0.68,-0.14);
-sensor('b_di2',0.3,BOX_TOP+0.02,OUT_D/2+0.02); sensor('b_di3',0.3,BOX_TOP+0.05,-OUT_D/2-0.04);
-// KG60 boards on the base, with their LED rows
+sensor('b_di2',0.3,BOX_TOP+0.02,OUT_D/2+0.03); sensor('b_di3',0.3,BOX_TOP+0.02,RAIL_END-0.04);
+
+// KG60 boards: KISAN KG60 Ethernet I/O module (yellow housing, white label, green terminal strips)
+const kgYellow=std(0xf2c40f,.42,.05), kgGreen=std(0x3cb54a,.55,.05), kgScrew=std(0xc3c9cd,.3,.85);
+function kgLabel(name,ip){
+  const c=document.createElement('canvas'); c.width=512; c.height=256; const x=c.getContext('2d');
+  x.fillStyle='#f7f7f3'; x.fillRect(0,0,512,256);
+  x.fillStyle='#141414'; x.font='italic 900 74px Arial, Helvetica, sans-serif'; x.fillText('KG60',18,84);
+  x.font='italic 700 28px Arial, Helvetica, sans-serif'; x.fillText('Ethernet-based',236,46); x.fillText('Control Module',236,82);
+  x.fillStyle='#e59a12'; x.font='italic 900 46px Arial, Helvetica, sans-serif'; x.fillText('KISAN',330,150);
+  x.fillStyle='#202020'; x.font='600 24px Arial, Helvetica, sans-serif'; x.fillText('Option Board  ■ 6050',22,146);
+  x.font='700 30px monospace'; x.fillText(name,22,204); x.font='26px monospace'; x.fillText(ip,22,238);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+}
 const kg60LEDs={};
 function kg60Board(name,ip,prefix,x,z,ry){
   const g=new THREE.Group(); g.position.set(x,0.62,z); g.rotation.y=ry; vb.add(g);
-  g.add(box(0.16,0.11,0.05,std(0xf1e6c5,.6),0,0,0));
-  const ledGeo=new THREE.SphereGeometry(0.006,10,8);
-  for(let i=0;i<8;i++){ const m=new THREE.MeshBasicMaterial({color:0x3a2a1a}); const l=new THREE.Mesh(ledGeo,m); l.position.set(-0.06+i*0.017,0.03,0.027); g.add(l); kg60LEDs[`${prefix}_do${i}`]=m; }
-  for(let i=0;i<6;i++){ const m=new THREE.MeshBasicMaterial({color:0x1a263a}); const l=new THREE.Mesh(ledGeo,m); l.position.set(-0.06+i*0.017,-0.02,0.027); g.add(l); kg60LEDs[`${prefix}_di${i}`]=m; }
-  label(`<b>${name}</b> · ${ip}`,g,0,0.11,0);
+  const W=0.15, HB=0.085, D=0.04;
+  g.add(sh(new THREE.Mesh(new RoundedBoxGeometry(W,HB,D,4,0.01),kgYellow)));
+  g.add(box(W*0.9,HB*0.7,0.012,kgYellow,0,0,-D/2-0.004));                         // DIN-rail foot
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(0.104,0.052),new THREE.MeshStandardMaterial({map:kgLabel(name,ip),roughness:.7}));
+  face.position.set(0.004,0,D/2+0.0012); g.add(face);
+  // terminal strips: 7-pin input side on top, 10-pin output side below
+  const strip=(n,y)=>{ const L=n*0.0105+0.006; g.add(box(L,0.02,0.026,kgGreen,0.004,y,-0.004));
+    for(let i=0;i<n;i++){ const sc=cyl(0.0032,0.004,kgScrew,0.004-L/2+0.008+i*0.0105,y,0.0105,10); sc.rotation.x=PI/2; g.add(sc); } };
+  strip(7,HB/2+0.009); strip(10,-HB/2-0.009);
+  g.add(box(0.014,0.024,0.02,M.dark,-W/2-0.004,0.012,0));                          // LAN port
+  g.add(box(0.012,0.03,0.006,kgYellow,W/2+0.006,-0.02,-D/2+0.003));                // mounting ear
+  const pwr=new THREE.Mesh(new THREE.SphereGeometry(0.003,8,6),new THREE.MeshBasicMaterial({color:0xff7a1a})); pwr.position.set(-0.062,HB/2-0.009,D/2+0.002); g.add(pwr);
+  const ledGeo=new THREE.SphereGeometry(0.0038,10,8);
+  for(let i=0;i<6;i++){ const m=new THREE.MeshBasicMaterial({color:0x1a263a}); const l=new THREE.Mesh(ledGeo,m); l.position.set(-0.035+i*0.0105,HB/2-0.009,D/2+0.001); g.add(l); kg60LEDs[`${prefix}_di${i}`]=m; }
+  for(let i=0;i<8;i++){ const m=new THREE.MeshBasicMaterial({color:0x3a2a1a}); const l=new THREE.Mesh(ledGeo,m); l.position.set(-0.035+i*0.0105,-HB/2+0.009,D/2+0.001); g.add(l); kg60LEDs[`${prefix}_do${i}`]=m; }
+  label(`<b>${name}</b> · ${ip}`,g,0,0.1,0);
 }
-kg60Board('KG60-BOX','192.168.21.200','b',OUT_W/2+0.03,0.12,PI/2);
-kg60Board('KG60-PLC','192.168.11.200','p',OUT_W/2+0.03,-0.14,PI/2);
-label('<b>Vision Box</b> · 780 × 590 mm, 7 + 2 cameras',vb,-0.2,BOX_TOP+0.42,0.1);
+vb.add(box(0.008,0.035,0.5,M.steel,OUT_W/2+0.004,0.62,0));                        // DIN rail
+kg60Board('KG60-BOX','192.168.21.200','b',OUT_W/2+0.034,0.13,PI/2);
+kg60Board('KG60-PLC','192.168.11.200','p',OUT_W/2+0.034,-0.13,PI/2);
+label('<b>Vision Box</b> · 780 × 590 mm, 7 + 2 cameras',vb,-0.15,0.12,OUT_D/2+0.05);
 
-/* ---- outfeed conveyor and infeed table ---- */
-const conv=new THREE.Group(); conv.position.set(OUT_X,0,0); scene.add(conv);
-conv.add(box(0.5,0.04,2.6,M.belt,0,STATION_TOP-0.02,0.6));
-for(const z of[-0.6,0.6,1.8]) for(const x of[-0.22,0.22]) conv.add(box(0.04,STATION_TOP-0.04,0.04,M.alu,x,(STATION_TOP-0.04)/2,z));
-for(const x of[-0.27,0.27]) conv.add(box(0.03,0.07,2.6,M.alu,x,STATION_TOP-0.01,0.6));
-label('<b>Outfeed</b> · OK route',conv,0,STATION_TOP+0.35,1.3);
-const table=new THREE.Group(); table.position.set(IN_X,0,0); scene.add(table);
-table.add(box(0.62,0.04,0.62,M.steel,0,STATION_TOP-0.02,0));
-for(const x of[-0.27,0.27]) for(const z of[-0.27,0.27]) table.add(box(0.04,STATION_TOP-0.04,0.04,M.alu,x,(STATION_TOP-0.04)/2,z));
-label('<b>Infeed</b>',table,0,STATION_TOP+0.4,0.2);
+/* ---- infeed conveyor (before the box) and outfeed conveyor (after the box) ---- */
+const beltMats=[];
+function conveyor(x0,x1,name,note){
+  const g=new THREE.Group(); scene.add(g); const L=x1-x0, cx=(x0+x1)/2;
+  const bm=M.belt.clone(); beltMats.push(bm);
+  g.add(box(L,0.04,0.5,bm,cx,STATION_TOP-0.02,0));
+  for(const z of[-0.28,0.28]) g.add(box(L,0.07,0.03,M.alu,cx,STATION_TOP-0.005,z));
+  for(const x of[x0+0.1,x1-0.1]) for(const z of[-0.22,0.22]) g.add(box(0.04,STATION_TOP-0.04,0.04,M.alu,x,(STATION_TOP-0.04)/2,z));
+  for(const x of[x0,x1]){ const r=cyl(0.03,0.52,M.steel,x,STATION_TOP-0.03,0); r.rotation.x=PI/2; g.add(r); }
+  for(let i=0;i<3;i++){ const a=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.1,3),M.orange); a.rotation.z=-PI/2; a.position.set(cx-0.35+i*0.35,STATION_TOP+0.004,0.31); a.scale.y=0.6; g.add(a); }
+  label(`<b>${name}</b> · ${note}`,g,cx,STATION_TOP+0.42,0.3);
+  return g;
+}
+conveyor(-3.25,-1.3,'Infeed','before the box');
+conveyor(1.3,3.25,'Outfeed','after the box');
 
-/* ---- gantry ---- */
+/* ---- two gantries on shared rails: loading (infeed → box) and unloading (box → outfeed) ---- */
 const gan=new THREE.Group(); scene.add(gan);
-for(const x of[-2.0,2.7]) for(const z of[-0.75,0.75]) gan.add(box(0.1,RAIL_Y,0.1,M.aluDark,x,RAIL_Y/2,z));
-for(const z of[-0.75,0.75]) gan.add(box(4.8,0.14,0.12,M.aluDark,0.35,RAIL_Y,z));
-const bridge=new THREE.Group(); gan.add(bridge);
-bridge.add(box(0.2,0.12,1.62,std(0x3c4a5a,.5,.4),0,RAIL_Y+0.1,0));
-const ram=box(0.12,1,0.12,M.alu); bridge.add(ram);
-const head=new THREE.Group(); bridge.add(head);
-head.add(box(0.56,0.04,0.46,M.steel,0,0.02,0));
-head.add(box(0.3,0.08,0.2,M.dark,0,0.08,0));
-const fingers=[];
-for(const s of[-1,1]) for(const z of[-0.12,0.12]){ const f=box(0.03,0.27,0.05,M.dark,0,-0.135,z); f.userData.s=s; head.add(f); fingers.push(f); }
-label('<b>Gantry</b> · gripper',head,0,0.25,0.3);
+for(const x of[-POST_X,POST_X]) for(const z of[-0.75,0.75]) gan.add(box(0.1,RAIL_Y,0.1,M.aluDark,x,RAIL_Y/2,z));
+for(const z of[-0.75,0.75]) gan.add(box(2*POST_X+0.2,0.14,0.12,M.aluDark,0,RAIL_Y,z));
+function makeGantry(name,accent){
+  const bridge=new THREE.Group(); gan.add(bridge);
+  bridge.add(box(0.2,0.12,1.62,std(0x3c4a5a,.5,.4),0,RAIL_Y+0.1,0));
+  bridge.add(box(0.22,0.2,0.22,accent,0,RAIL_Y+0.06,0));                          // Z-axis carriage
+  const ram=box(0.09,1,0.09,M.alu); bridge.add(ram);
+  const head=new THREE.Group(); bridge.add(head);
+  head.add(box(0.5,0.03,0.3,M.alu,0,0.015,0));                                    // gripper plate
+  head.add(box(0.24,0.06,0.12,accent,0,0.06,0));                                  // parallel gripper
+  const fingers=[];
+  for(const s of[-1,1]) for(const z of[-0.12,0.12]){ const f=box(0.03,0.24,0.05,M.steel,0,-0.12,z); f.userData.s=s; head.add(f); fingers.push(f); }
+  label(`<b>${name}</b>`,head,0,0.3,0.3);
+  return {bridge,ram,head,fingers};
+}
+const G1=makeGantry('Loading gantry',std(0xe0791f,.5)), G2=makeGantry('Unloading gantry',std(0x2f6fb5,.45));
 
 /* ---- blocks (cylinder heads) ---- */
 function makePart(){
@@ -398,39 +465,44 @@ function makePart(){
   scene.add(g); return g;
 }
 const parts={A:makePart(),B:makePart(),C:makePart()};
-function partPose(id,t,plateY,g){
+function partPose(id,t,plateY,g1,g2){
   // returns [visible, x, bottomY, z]
-  if(id==='A'){
+  if(id==='A'){                                     // inspected block: held, inspected, unloaded to the outfeed
     if(t<13.6) return [1,0,plateY,0];
-    if(t<29.6) return [1,g.x,g.y,0];
-    if(t<31) return [1,OUT_X,STATION_TOP,0];
-    if(t<38) return [1,OUT_X,STATION_TOP,(t-31)/7*1.9];
+    if(t<28.5) return [1,g2.x,g2.y,0];
+    if(t<31) return [1,PICK_X,STATION_TOP,0];
+    if(t<36) return [1,PICK_X+(t-31)/5*1.4,STATION_TOP,0];
     return [0];
   }
-  if(id==='B'){
-    if(t<40.1) return [1,IN_X,STATION_TOP,0];
-    if(t<47.7) return [1,g.x,g.y,0];
+  if(id==='B'){                                     // next block: waits on the infeed, placed by the loader
+    if(t<24.6) return [1,-PICK_X,STATION_TOP,0];
+    if(t<48.2) return [1,g1.x,g1.y,0];
     if(t<69.0) return [1,0,plateY,0];
-    return [1,g.x,g.y,0];
+    return [1,g2.x,g2.y,0];
   }
-  if(t<41) return [0];
-  return [1,IN_X,STATION_TOP,Math.max(0,1.2-(t-41)/2*1.2)];
+  if(t<27) return [0];                              // the one after arrives on the infeed
+  return [1,-PICK_X-Math.max(0,1.5-(t-27)/6*1.5),STATION_TOP,0];
 }
 
 /* ===================== apply a time ===================== */
 const tmpC=new THREE.Color();
 function capturing(t){ for(const c of CAPTURES) if(t>=c.s&&t<c.e) return c.stage; return 0; }
+function applyGantry(G,g){
+  G.bridge.position.x=g.x;
+  const headY=g.y+PART.h+0.03;
+  G.head.position.y=headY; G.ram.scale.y=Math.max(0.05,RAIL_Y-headY); G.ram.position.y=(RAIL_Y+headY)/2;
+  for(const f of G.fingers) f.position.x=f.userData.s*(PART.w/2+0.017+g.open*0.06);
+}
+function beltMoving(t,x0){ return x0<0 ? (t>=27&&t<33) : (t>=31&&t<36); }
 function applyTime(t){
   const pl=plateLow(t), plateY=lerp(PLATE_UP,PLATE_DN,pl);
   plate.position.set(0,plateY,0);
   for(const r of rods){ const top=plateY-0.15, bot=0.7; r.scale.y=Math.max(0.01,top-bot); r.position.y=(top+bot)/2; }
-  coverPivot.rotation.x=-(1-coverClosed(t))*1.75;
-  const g=gantryAt(t);
-  bridge.position.x=g.x;
-  const headY=g.y+PART.h+0.03;
-  head.position.y=headY; ram.scale.y=Math.max(0.05,RAIL_Y-headY); ram.position.y=(RAIL_Y+headY)/2;
-  for(const f of fingers) f.position.x=f.userData.s*(PART.w/2+0.017+g.open*0.06);
-  for(const id of['A','B','C']){ const p=partPose(id,t,plateY,g), o=parts[id]; o.visible=!!p[0]; if(p[0]) o.position.set(p[1],p[2],p[3]); }
+  const cz=-(1-coverClosed(t))*OUT_D; cover.position.z=cz;
+  for(const r of coverRods){ const front=cz+COVER_BRACKET_Z-0.025, back=COVER_BODY_FRONT; r.scale.y=Math.max(0.01,front-back); r.position.z=(front+back)/2; }
+  const g1=loaderAt(t), g2=unloaderAt(t); applyGantry(G1,g1); applyGantry(G2,g2);
+  for(const id of['A','B','C']){ const p=partPose(id,t,plateY,g1,g2), o=parts[id]; o.visible=!!p[0]; if(p[0]) o.position.set(p[1],p[2],p[3]); }
+  beltMats[0].emissive.set(beltMoving(t,-1)?0x1d3a22:0x000000); beltMats[1].emissive.set(beltMoving(t,1)?0x1d3a22:0x000000);
   // lights, cameras, air, beam
   const cap=capturing(t), flick=0.85+0.15*Math.sin(t*40);
   M.diffuser.emissiveIntensity=cap?1.8*flick:0;
@@ -524,16 +596,20 @@ addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input')) 
   if(e.key==='ArrowRight') seek(now()+1); if(e.key==='ArrowLeft') seek(now()-1); });
 
 /* ===================== camera presets ===================== */
-const CAMS={cell:{p:[1.75,2.45,3.25],t:[0.35,1.25,0]},box:{p:[0.95,1.85,1.35],t:[0,1.22,0]}};
+const CAMS={cell:{p:[0.9,3.3,5.4],t:[0,1.4,-0.3]},box:{p:[1.15,1.95,1.45],t:[0,1.22,-0.1]},kg60:{p:[1.0,0.72,0.12],t:[0.56,0.62,0]}};
 let camMode='cell';
 segGroup('cams',v=>{ camMode=v; });
 controls.addEventListener('start',()=>{ camMode='free'; $('cams').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false')); });
 const gP=new THREE.Vector3(), gT=new THREE.Vector3();
 function steer(dt,t){
   if(camMode==='free') return;
-  if(camMode==='gantry'){ const g=gantryAt(t); gT.set(g.x,1.4,0); gP.set(g.x+1.2,2.4,2.3); }
+  if(camMode==='gantry'){ // follow whichever gantry is moving (else the one nearer the box)
+    const mv=f=>{const a=f(t-0.4), b=f(t+0.4); return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);};
+    const a=loaderAt(t), b=unloaderAt(t), ma=mv(loaderAt), mb=mv(unloaderAt);
+    const g=(ma>0.01)!==(mb>0.01) ? (ma>0.01?a:b) : (Math.abs(a.x)<Math.abs(b.x)?a:b);
+    gT.set(g.x,1.4,0); gP.set(g.x+1.2,2.4,2.3); }
   else { const c=CAMS[camMode]; gP.set(...c.p); gT.set(...c.t); }
-  if(camera.aspect<1){ gP.sub(gT).multiplyScalar(1.35).add(gT); }
+  if(camera.aspect<1.7&&camMode!=="kg60"){ gP.sub(gT).multiplyScalar(Math.pow(1.7/camera.aspect,0.75)).add(gT); }
   const k=1-Math.exp(-dt*2.5); camera.position.lerp(gP,k); controls.target.lerp(gT,k);
 }
 camera.position.set(...CAMS.cell.p); controls.target.set(...CAMS.cell.t);
