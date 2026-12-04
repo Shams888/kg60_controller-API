@@ -18,7 +18,8 @@ plays in sync with real CCTV footage of the cell (`demo/vision-box-cctv.mp4`),
 with every KG60-BOX and KG60-PLC signal shown live as LEDs and waveforms. The
 video drives the clock: play, pause, scrub or change speed and the 3D cell and
 the I/O follow. Each panel (3D view, video, signals) has its own Hide
-button; a hidden panel shrinks to a strip with a Show button. Signal timing is reconstructed from the configured cycle and
+button; the remaining panels take the space, and Show buttons for hidden
+panels appear in the corner of the first visible one. Signal timing is reconstructed from the configured cycle and
 matched to the video by eye; it is not a recorded log.
 
 ## What is here
