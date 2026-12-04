@@ -88,18 +88,40 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,
 .seg button{font:500 12px var(--font-body);color:var(--muted);background:var(--panel);border:0;height:28px;padding:0 9px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg)}
-/* show / hide panels (Show group in the bottom bar) */
-.no-3d .view,.no-video .video,.no-io .io,.no-video.no-io .side{display:none}
-.no-3d main,.no-video.no-io main{grid-template-columns:minmax(0,1fr)}
+/* minimise / restore: every panel has its own Hide/Show button; a hidden panel shrinks to a strip */
+.pt{font:500 12px var(--font-body);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:6px;height:26px;padding:0 8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;flex:none}
+.pt:hover{border-color:var(--accent);color:var(--fg)}
+.pt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pt svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.view>.pt{position:absolute;right:10px;top:10px;z-index:3}
+.viewbar{right:84px}
+.vtitle{display:none}
+.video figcaption{align-items:center}
+.video .fcr{display:inline-flex;align-items:center;gap:8px}
+.io header .legend{margin-left:auto}
+.io header{align-items:center}
+.no-3d main{grid-template-columns:44px minmax(0,1fr)}
+.no-3d #stage,.no-3d .viewbar,.no-3d .labels{display:none}
+.no-3d .view>.pt{right:auto;left:50%;transform:translateX(-50%);padding:0 5px}
+.no-3d .view>.pt span{display:none}
+.no-3d .vtitle{display:block;position:absolute;top:50px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font:600 13px var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.no-video .video video{display:none}
+.no-video .video{align-self:start}
+.no-io .ioscroll,.no-io .note{display:none}
+.no-io .io{align-self:start}
 .no-io main{grid-template-columns:minmax(0,1fr) minmax(380px,760px)}
-.no-video .side{grid-template-rows:minmax(0,1fr)}
+.no-video.no-io main{grid-template-columns:minmax(0,1fr) minmax(300px,420px)}
 .no-3d:not(.no-video):not(.no-io) .side{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.no-3d .video{grid-template-rows:minmax(0,1fr) auto;align-content:stretch}
+.no-3d.no-io .side{grid-template-rows:minmax(0,1fr) auto}
+.no-3d:not(.no-video) .video{grid-template-rows:auto minmax(0,1fr);align-content:stretch}
 .no-3d .video video{height:100%;min-height:0;aspect-ratio:auto;object-fit:contain}
 @media (max-width: 980px){
+  .no-3d main,.no-io main,.no-video.no-io main{grid-template-columns:minmax(0,1fr)}
+  .no-3d .view{height:44px;min-height:44px}
+  .no-3d .vtitle{writing-mode:horizontal-tb;top:13px;left:14px;transform:none}
+  .no-3d .view>.pt{left:auto;right:10px;transform:none}
   .no-3d:not(.no-video):not(.no-io) .side{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
   .no-3d .video video{height:auto;aspect-ratio:848/464}
-  .no-io main{grid-template-columns:minmax(0,1fr)}
   body{overflow:auto}
   #app{height:auto;min-height:100%}
   main{grid-template-columns:minmax(0,1fr)}
@@ -133,15 +155,17 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,
         <button class="btn" id="xray" type="button" aria-pressed="true">See-through walls</button>
         <button class="btn" id="lblToggle" type="button" aria-pressed="true">Labels</button>
       </div>
+      <button class="pt" type="button" data-pane="3d" aria-label="Hide 3D view" title="Hide 3D view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg><span>Hide</span></button>
+      <div class="vtitle">3D model</div>
     </section>
 
     <aside class="side">
       <figure class="video panel">
+        <figcaption><span><b>Real cell</b> · CCTV, 4 Dec 2026, 09:18</span><span class="fcr"><span id="vt">0.0 s</span><button class="pt" type="button" data-pane="video" aria-label="Hide real video" title="Hide real video"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg><span>Hide</span></button></span></figcaption>
         <video id="vid" src="vision-box-cctv.mp4" muted playsinline preload="auto"></video>
-        <figcaption><span><b>Real cell</b> · CCTV, 4 Dec 2026, 09:18</span><span id="vt">0.0 s</span></figcaption>
       </figure>
       <section class="io panel" aria-label="KG60 inputs and outputs">
-        <header><h2>KG60 I/O</h2><span>orange = output, blue = input</span></header>
+        <header><h2>KG60 I/O</h2><span class="legend">orange = output, blue = input</span><button class="pt" type="button" data-pane="io" aria-label="Hide signals" title="Hide signals"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 2.5l11 11"/></svg><span>Hide</span></button></header>
         <div class="ioscroll"><div class="iogrid" id="iogrid"></div></div>
         <p class="note">Timing reconstructed from the configured cycle and matched to the video by eye, not a recorded log.</p>
       </section>
@@ -155,11 +179,6 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,
     <button class="btn" id="restart" type="button">Restart</button>
     <span class="time" id="time">0.0 / 0.0 s</span>
     <label class="scrub" for="scrub"><input type="range" id="scrub" min="0" max="74" step="0.01" value="0" aria-label="Position in the video"></label>
-    <div class="seg" id="show" role="group" aria-label="Show panels">
-      <button type="button" data-v="3d" aria-pressed="true">3D</button>
-      <button type="button" data-v="video" aria-pressed="true">Real video</button>
-      <button type="button" data-v="io" aria-pressed="true">Signals</button>
-    </div>
     <div class="seg" id="speed" role="group" aria-label="Speed">
       <button type="button" data-v="0.5" aria-pressed="false">0.5×</button>
       <button type="button" data-v="1" aria-pressed="true">1×</button>
@@ -647,19 +666,23 @@ function applyTheme(){
   drawWaves();
 }
 applyTheme();
-/* ===================== show / hide panels ===================== */
-const appEl=document.getElementById('app'), showGrp=$('show');
-const PANES={'3d':'no-3d',video:'no-video',io:'no-io'};
-function setPane(k,on){ appEl.classList.toggle(PANES[k],!on); showGrp.querySelector(`[data-v="${k}"]`).setAttribute('aria-pressed',String(on)); }
-showGrp.addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return;
-  const on=b.getAttribute('aria-pressed')!=='true';
-  if(!on&&showGrp.querySelectorAll('[aria-pressed="true"]').length===1) return;   // keep at least one panel
-  setPane(b.dataset.v,on);
-  try{ localStorage.setItem('vbShow',JSON.stringify(Object.fromEntries([...showGrp.querySelectorAll('button')].map(x=>[x.dataset.v,x.getAttribute('aria-pressed')==='true'])))); }catch(_){}
+/* ===================== minimise / restore panels ===================== */
+const appEl=document.getElementById('app');
+const PANES={'3d':['no-3d','3D view'],video:['no-video','real video'],io:['no-io','signals']};
+const EYE='<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>';
+function setPane(k,on){
+  appEl.classList.toggle(PANES[k][0],!on);
+  const b=document.querySelector(`.pt[data-pane="${k}"]`), act=on?'Hide':'Show';
+  b.innerHTML=`<svg viewBox="0 0 16 16" aria-hidden="true">${EYE}${on?'<path d="M2.5 2.5l11 11"/>':''}</svg><span>${act}</span>`;
+  b.setAttribute('aria-label',`${act} ${PANES[k][1]}`); b.title=`${act} ${PANES[k][1]}`;
+}
+const paneOn=k=>!appEl.classList.contains(PANES[k][0]);
+document.querySelectorAll('.pt').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.pane; setPane(k,!paneOn(k));
+  try{ localStorage.setItem('vbShow',JSON.stringify(Object.fromEntries(Object.keys(PANES).map(x=>[x,paneOn(x)])))); }catch(_){}
   requestAnimationFrame(()=>{ resize(); drawWaves(); });
-});
-try{ const sv=JSON.parse(localStorage.getItem('vbShow')||'null'); if(sv&&Object.values(sv).some(Boolean)) for(const k in PANES) if(k in sv) setPane(k,!!sv[k]); }catch(_){}
+}));
+try{ const sv=JSON.parse(localStorage.getItem('vbShow')||'null'); if(sv) for(const k in PANES) if(k in sv) setPane(k,!!sv[k]); }catch(_){}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
