@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vision Box Digital Twin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: header with the current step; 3D cell left; real video + I/O logic-analyser right; transport bar along the bottom. */
+:root{
+  --bg:#e9edec; --scene:#dfe5e3; --floor:#cfd6d3; --grid:#b9c3bf;
+  --panel:#f9fbfa; --fg:#17201e; --muted:#5b6965; --line:#cdd5d2;
+  --accent:#0e7f6d; --accent-soft:#d4ebe5; --accent-fg:#ffffff;
+  --out:#e07a1f; --in:#1f6fd0; --on:#20a34a; --off:#9aa5a2; --wave-bg:#f2f5f4;
+  --font-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1514; --scene:#151c1b; --floor:#1b2321; --grid:#2b3633;
+    --panel:#161e1d; --fg:#e3ebe8; --muted:#93a39f; --line:#2b3835;
+    --accent:#39bfa4; --accent-soft:#143a33; --accent-fg:#0b1513;
+    --out:#f0a04f; --in:#6ea3ff; --on:#4cd07a; --off:#5d6b68; --wave-bg:#111918; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1514; --scene:#151c1b; --floor:#1b2321; --grid:#2b3633;
+  --panel:#161e1d; --fg:#e3ebe8; --muted:#93a39f; --line:#2b3835;
+  --accent:#39bfa4; --accent-soft:#143a33; --accent-fg:#0b1513;
+  --out:#f0a04f; --in:#6ea3ff; --on:#4cd07a; --off:#5d6b68; --wave-bg:#111918; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--font-body);overflow:hidden}
+[hidden]{display:none!important}
+#app{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:10px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 24px}
+.eyebrow{font:500 11px var(--font-mono);color:var(--muted);letter-spacing:.04em}
+h1{margin:2px 0 0;font:600 24px/1.1 var(--font-display);letter-spacing:.01em}
+.step{margin:0;flex:1 1 420px;max-width:860px;min-height:2.8em;font-size:14px;line-height:1.4;padding:6px 12px;border-left:4px solid var(--accent);background:var(--panel);border-radius:4px}
+.step b{font:600 12px var(--font-mono);color:var(--accent);margin-right:6px}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,560px);gap:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.view{position:relative;min-height:0;overflow:hidden}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lbl{font:500 11px/1.25 var(--font-mono);color:var(--fg);background:var(--panel);border:1px solid var(--line);padding:2px 6px;border-radius:4px;white-space:nowrap;opacity:.94}
+.lbl b{font:600 12px var(--font-display)}
+.viewbar{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+.side{min-height:0;display:grid;grid-template-rows:auto 1fr;gap:10px}
+.video{margin:0;padding:8px;display:grid;gap:6px}
+.video video{width:100%;aspect-ratio:848/464;background:#000;border-radius:4px;display:block}
+.video figcaption{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.video figcaption b{color:var(--fg);font-weight:600}
+.io{min-height:0;display:flex;flex-direction:column;padding:8px 8px 6px}
+.io header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 6px}
+.io header h2{margin:0;font:600 14px var(--font-display);letter-spacing:.04em;text-transform:uppercase}
+.io header span{font-size:12px;color:var(--muted)}
+.ioscroll{min-height:0;overflow:auto}
+.iogrid{position:relative;display:grid;grid-template-columns:14px 190px minmax(140px,1fr);grid-auto-rows:18px;column-gap:8px;align-items:center}
+.grp{grid-column:1 / 3;font:600 11px var(--font-mono);color:var(--muted);letter-spacing:.05em;align-self:end}
+.led{width:12px;height:12px;border-radius:50%;background:var(--off);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.led.on{background:var(--on);box-shadow:0 0 6px var(--on)}
+.sig{display:flex;gap:6px;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden}
+.sig .ch{font:600 11px var(--font-mono);width:44px;flex:none}
+.sig .ch.out{color:var(--out)} .sig .ch.in{color:var(--in)}
+.sig .nm{font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.sig .st{margin-left:auto;font:500 10.5px var(--font-mono);color:var(--muted);flex:none}
+.wavewrap{position:relative;grid-column:3;align-self:stretch;cursor:pointer}
+.wavewrap canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.75;pointer-events:none}
+.note{margin:6px 2px 0;font-size:11px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px}
+.btn{font:500 13px var(--font-body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,#scrub:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);min-width:80px;justify-content:center}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.btn svg{width:14px;height:14px;fill:currentColor}
+.time{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scrub{flex:1 1 220px;min-width:0;display:flex}
+#scrub{width:100%;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:500 12px var(--font-body);color:var(--muted);background:var(--panel);border:0;height:28px;padding:0 9px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg)}
+@media (max-width: 980px){
+  body{overflow:auto}
+  #app{height:auto;min-height:100%}
+  main{grid-template-columns:minmax(0,1fr)}
+  .view{height:62vh;min-height:360px}
+  .iogrid{grid-template-columns:14px 160px minmax(110px,1fr)}
+}
+@media (max-width: 520px){ .iogrid{grid-template-columns:14px 132px minmax(80px,1fr)} .sig .nm{display:none} }
+@media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Cylinder block inspection · Vision Box · KG60-BOX + KG60-PLC</div>
+      <h1>Vision Box digital twin</h1>
+    </div>
+    <p class="step" id="step" aria-live="polite"></p>
+  </header>
+
+  <main>
+    <section class="view panel" aria-label="3D model of the Vision Box cell">
+      <div id="stage"></div>
+      <div class="viewbar">
+        <div class="seg" id="cams" role="group" aria-label="Camera">
+          <button type="button" data-v="cell" aria-pressed="true">Cell</button>
+          <button type="button" data-v="box" aria-pressed="false">Box</button>
+          <button type="button" data-v="gantry" aria-pressed="false">Follow gantry</button>
+        </div>
+        <button class="btn" id="xray" type="button" aria-pressed="true">See-through walls</button>
+        <button class="btn" id="lblToggle" type="button" aria-pressed="true">Labels</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <figure class="video panel">
+        <video id="vid" src="vision-box-cctv.mp4" muted playsinline preload="auto"></video>
+        <figcaption><span><b>Real cell</b> · CCTV, 4 Dec 2026, 09:18</span><span id="vt">0.0 s</span></figcaption>
+      </figure>
+      <section class="io panel" aria-label="KG60 inputs and outputs">
+        <header><h2>KG60 I/O</h2><span>orange = output, blue = input</span></header>
+        <div class="ioscroll"><div class="iogrid" id="iogrid"></div></div>
+        <p class="note">Timing reconstructed from the configured cycle and matched to the video by eye, not a recorded log.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="bar panel">
+    <button class="btn primary" id="play" type="button" aria-label="Play">
+      <svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2.2v11.6a.6.6 0 0 0 .9.5l9.3-5.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z"/></svg><span id="playTxt">Play</span>
+    </button>
+    <button class="btn" id="restart" type="button">Restart</button>
+    <span class="time" id="time">0.0 / 0.0 s</span>
+    <label class="scrub" for="scrub"><input type="range" id="scrub" min="0" max="74" step="0.01" value="0" aria-label="Position in the video"></label>
+    <div class="seg" id="speed" role="group" aria-label="Speed">
+      <button type="button" data-v="0.5" aria-pressed="false">0.5×</button>
+      <button type="button" data-v="1" aria-pressed="true">1×</button>
+      <button type="button" data-v="2" aria-pressed="false">2×</button>
+    </div>
+  </footer>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=u=>u*u*(3-2*u);
+const lerp=(a,b,u)=>a+(b-a)*u;
+const PI=Math.PI;
+
+/* =====================================================================
+   TIMELINE — everything below is keyed to the video's own clock (seconds).
+   Gantry moves were matched to the CCTV clip by eye; the KG60 signals follow
+   the cycle in config/run.yaml and the rev 0.3 I/O document.
+   ===================================================================== */
+const DURATION_FALLBACK=73.7;
+
+// KG60 signals: [time, value] changes. 1 = ON (for the box outputs: cover CLOSE, plate LOWER).
+const SIGNALS=[
+  {grp:'KG60-BOX · 192.168.21.200'},
+  {id:'b_do3',ch:'DOUT3',dir:'out',name:'Air shower',on:'ON',off:'OFF',init:0,ev:[[2.0,1],[5.05,0],[49.5,1],[52.55,0],[57.0,1],[60.05,0]]},
+  {id:'b_do4',ch:'DOUT4',dir:'out',name:'Top cover',on:'CLOSE',off:'OPEN',init:1,ev:[[2.0,0],[50.75,1],[57.0,0]]},
+  {id:'b_do5',ch:'DOUT5',dir:'out',name:'Bottom plate',on:'LOWER',off:'RAISE',init:1,ev:[[3.85,0],[15.05,1],[19.6,0],[49.5,1],[58.85,0],[70.05,1]]},
+  {id:'b_di0',ch:'DIN0',dir:'in',name:'Plate lowered',init:1,ev:[[3.95,0],[16.25,1],[19.7,0],[50.7,1],[58.95,0],[71.25,1]]},
+  {id:'b_di1',ch:'DIN1',dir:'in',name:'Plate raised',init:0,ev:[[5.05,1],[15.15,0],[20.8,1],[49.6,0],[60.05,1],[70.15,0]]},
+  {id:'b_di2',ch:'DIN2',dir:'in',name:'Cover closed',init:1,ev:[[2.1,0],[52.55,1],[57.1,0]]},
+  {id:'b_di3',ch:'DIN3',dir:'in',name:'Cover opened',init:0,ev:[[3.8,1],[50.85,0],[58.8,1]]},
+  {id:'b_di4',ch:'DIN4',dir:'in',name:'Plate raised (2nd)',init:0,ev:[[5.1,1],[15.15,0],[20.85,1],[49.6,0],[60.1,1],[70.15,0]]},
+  {id:'b_di5',ch:'DIN5',dir:'in',name:'Box clear (product sensor)',init:1,ev:[[4.25,0],[13.8,1],[47.5,0],[50.1,1],[59.25,0],[69.2,1]]},
+  {grp:'KG60-PLC · 192.168.11.200'},
+  {id:'p_do7',ch:'DOUT7',dir:'out',name:'Input product request',init:0,ev:[[21.0,1],[49.05,0]]},
+  {id:'p_do6',ch:'DOUT6',dir:'out',name:'1st stage completed',init:0,ev:[[5.2,1],[15.05,0],[60.2,1],[70.05,0]]},
+  {id:'p_do5',ch:'DOUT5',dir:'out',name:'Product remove request',init:0,ev:[[19.6,1],[20.8,0]]},
+  {id:'p_do2',ch:'DOUT2',dir:'out',name:'Product is NG',init:0,ev:[]},
+  {id:'p_di0',ch:'DIN0',dir:'in',name:'Gantry ready (clear of box)',fn:t=>Math.abs(gantryAt(t).x)>0.6?1:0},
+  {id:'p_di1',ch:'DIN1',dir:'in',name:'Input product completed',init:0,ev:[[49.0,1],[51.0,0]]},
+  {id:'p_di2',ch:'DIN2',dir:'in',name:'Remove product completed',init:0,ev:[[30.2,1],[32.5,0]]},
+  {id:'p_di3',ch:'DIN3',dir:'in',name:'2nd stage arrived',init:0,ev:[[15.0,1],[20.5,0],[70.0,1]]},
+];
+// camera captures (box lights on): first stage = 7 top/side cameras, second = 2 bottom cameras
+const CAPTURES=[{s:0,e:1.9,stage:1},{s:16.0,e:19.4,stage:2},{s:52.7,e:57.0,stage:1},{s:70.6,e:99,stage:2}];
+// gantry keyframes: [t, x, part-bottom height, gripper open 0..1]
+const GANTRY=[
+  [0,-1.45,1.95,1],[5.5,-1.45,1.95,1],[10.5,0,1.95,1],[13.0,0,1.36,1],[13.6,0,1.36,0],[14.6,0,1.62,0],[20.0,0,1.62,0],
+  [22.0,0,1.95,0],[26.0,1.25,1.95,0],[29.5,1.25,0.85,0],[30.1,1.25,0.85,1],[33.0,1.25,1.95,1],[36.0,2.2,1.95,1],
+  [39.5,2.2,0.85,1],[40.1,2.2,0.85,0],[43.0,2.2,1.95,0],[46.0,0,1.95,0],[47.6,0,1.36,0],[48.2,0,1.36,1],[50.0,0,1.95,1],
+  [54.0,-1.45,1.95,1],[61.5,-1.45,1.95,1],[66.0,0,1.95,1],[68.4,0,1.36,1],[69.0,0,1.36,0],[69.8,0,1.62,0],[99,0,1.62,0],
+];
+const STEPS=[
+  [0,'Step 5','First stage: the 7 top and side cameras capture with the cover closed and the plate lowered.'],
+  [2.0,'Step 6','Cover opens (DOUT4 off), then the plate rises (DOUT5 off). The air shower runs during the travel.'],
+  [5.2,'Steps 7–8','DOUT6 First Stage Completed is held ON. The gantry comes in and lifts the block to the second vision position.'],
+  [15.0,'Steps 9–10','DIN3 2nd Stage Arrived, so DOUT6 drops. The plate lowers and the 2 bottom cameras capture.'],
+  [19.5,'Steps 12–15','Result OK: DOUT5 Product Remove Request ON, plate rises. DIN5 already reads clear, so DOUT5 drops after the 1.2 s blanking.'],
+  [21.0,'Steps 1–3','Next cycle: DIN4 and DIN5 are checked, DOUT7 Input Product Request is held. The gantry unloads the block to the outfeed and brings the next one.'],
+  [49.0,'Steps 4–5','DIN1 Input Product Completed, so DOUT7 drops. Plate lowers, cover closes (DOUT4 on), air shower on.'],
+  [52.7,'Step 5','First stage: the 7 top and side cameras capture.'],
+  [57.0,'Step 6','Cover opens, then the plate rises; air shower during the travel.'],
+  [60.2,'Steps 7–8','DOUT6 held again. The gantry returns and lifts the block.'],
+  [70.0,'Steps 9–10','DIN3 2nd Stage Arrived, DOUT6 drops; plate lowers, bottom cameras capture.'],
+];
+
+function valueAt(sig,t){
+  if(sig.fn) return sig.fn(t);
+  let v=sig.init; for(const [tt,vv] of sig.ev){ if(tt<=t) v=vv; else break; } return v;
+}
+const SIG=Object.fromEntries(SIGNALS.filter(s=>s.id).map(s=>[s.id,s]));
+// an actuator that travels toward the commanded end, starting from wherever it is when the command changes
+function actuator(sig,travel){
+  const segs=[]; let cur={t0:-1e9,p0:sig.init,to:sig.init};
+  const ev=t=>{const d=Math.abs(cur.to-cur.p0); if(d<1e-9) return cur.to; return cur.p0+(cur.to-cur.p0)*ease(clamp((t-cur.t0)/(travel*d)));};
+  for(const [t,v] of sig.ev){ const p=ev(t); cur={t0:t,p0:p,to:v}; segs.push(cur); }
+  return t=>{ let s={t0:-1e9,p0:sig.init,to:sig.init}; for(const x of segs){ if(x.t0<=t) s=x; else break; }
+    const d=Math.abs(s.to-s.p0); if(d<1e-9) return s.to; return s.p0+(s.to-s.p0)*ease(clamp((t-s.t0)/(travel*d))); };
+}
+const plateLow=actuator(SIG.b_do5,1.2);   // 1 = lowered
+const coverClosed=actuator(SIG.b_do4,1.8); // 1 = closed
+function gantryAt(t){
+  let i=0; while(i<GANTRY.length-2&&GANTRY[i+1][0]<=t) i++;
+  const a=GANTRY[i], b=GANTRY[i+1], u=ease(clamp((t-a[0])/(b[0]-a[0])));
+  return {x:lerp(a[1],b[1],u),y:lerp(a[2],b[2],u),open:lerp(a[3],b[3],u)};
+}
+
+/* ===================== geometry (metres) ===================== */
+const BASE_TOP=0.9, BOX_TOP=1.42, IN_W=0.78, IN_D=0.59, HS=0.135;
+const OUT_W=IN_W+2*HS, OUT_D=IN_D+2*HS;
+const PLATE_UP=1.36, PLATE_DN=1.06, BEAM_Y=1.39;
+const PART={w:0.42,h:0.22,d:0.38};
+const OUT_X=1.25, IN_X=2.2, STATION_TOP=0.85;
+const RAIL_Y=2.75;
+
+/* ===================== renderer / scene ===================== */
+const stage=document.getElementById('stage');
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({antialias:true}); }
+catch(e){ stage.innerHTML='<p style="padding:24px">This demo needs WebGL, which this browser has turned off.</p>'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+stage.appendChild(renderer.domElement);
+const labelRenderer=new CSS2DRenderer(); labelRenderer.domElement.className='labels'; stage.appendChild(labelRenderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,0.05,60);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.maxPolarAngle=PI*0.495; controls.minDistance=0.6; controls.maxDistance=12;
+const hemi=new THREE.HemisphereLight(0xffffff,0x88908d,1.3); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(3,6,4); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:0.5,far:15}); sun.shadow.bias=-0.0005; scene.add(sun);
+const boxLight=new THREE.PointLight(0xfff6e8,0,2.2,1.5); boxLight.position.set(0,1.25,0); scene.add(boxLight);
+
+const std=(c,r=.5,m=.1,x={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...x});
+const M={alu:std(0xc9cfd3,.35,.6),aluDark:std(0x8f989d,.4,.6),steel:std(0x9aa1a6,.3,.8),dark:std(0x24282b,.6,.2),black:std(0x15181a,.5),
+  wall:std(0x1d2124,.6,.1,{transparent:true,opacity:0.28}),diffuser:std(0xf4f4f0,.9,0,{emissive:0xfff3dc,emissiveIntensity:0,transparent:true,opacity:0.5,side:THREE.DoubleSide}),
+  part:std(0xb4bac0,.45,.65),bore:std(0x3a3f44,.6,.4),orange:std(0xe0791f,.5),blue:std(0x2f6fb5,.45),belt:std(0x2a2e31,.8),
+  lens:std(0x0b0d0f,.15,.4,{emissive:0x9fd4ff,emissiveIntensity:0}),
+  air:new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0,depthWrite:false}),
+  beam:new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:0.85})};
+const sh=o=>{o.castShadow=true;o.receiveShadow=true;return o;};
+const box=(w,h,d,m,x=0,y=0,z=0)=>{const o=sh(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m));o.position.set(x,y,z);return o;};
+const cyl=(r,h,m,x=0,y=0,z=0,seg=24)=>{const o=sh(new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m));o.position.set(x,y,z);return o;};
+function label(html,obj,x,y,z){const d=document.createElement('div');d.className='lbl';d.innerHTML=html;const l=new CSS2DObject(d);l.position.set(x,y,z);obj.add(l);return l;}
+
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),std(0xcfd6d3,.95)); floor.rotation.x=-PI/2; floor.receiveShadow=true; scene.add(floor);
+let grid=null;
+
+/* ---- Vision Box ---- */
+const vb=new THREE.Group(); scene.add(vb);
+// base frame: legs, rails, 8 mm steel plate with an opening for the plate
+for(const x of[-OUT_W/2+0.03,OUT_W/2-0.03]) for(const z of[-OUT_D/2+0.03,OUT_D/2-0.03]){
+  vb.add(box(0.045,BASE_TOP-0.15,0.045,M.alu,x,(BASE_TOP-0.15)/2+0.15,z)); vb.add(cyl(0.03,0.15,M.dark,x,0.075,z,16));
+}
+for(const y of[0.25,BASE_TOP-0.03]){ vb.add(box(OUT_W,0.04,0.04,M.alu,0,y,-OUT_D/2+0.03),box(OUT_W,0.04,0.04,M.alu,0,y,OUT_D/2-0.03)); vb.add(box(0.04,0.04,OUT_D,M.alu,-OUT_W/2+0.03,y,0),box(0.04,0.04,OUT_D,M.alu,OUT_W/2-0.03,y,0)); }
+const plateHoleW=0.5, plateHoleD=0.44;
+vb.add(box(OUT_W,0.008,(OUT_D-plateHoleD)/2,M.steel,0,BASE_TOP+0.004,-(plateHoleD+OUT_D)/4));
+vb.add(box(OUT_W,0.008,(OUT_D-plateHoleD)/2,M.steel,0,BASE_TOP+0.004,(plateHoleD+OUT_D)/4));
+vb.add(box((OUT_W-plateHoleW)/2,0.008,plateHoleD,M.steel,-(plateHoleW+OUT_W)/4,BASE_TOP+0.004,0));
+vb.add(box((OUT_W-plateHoleW)/2,0.008,plateHoleD,M.steel,(plateHoleW+OUT_W)/4,BASE_TOP+0.004,0));
+// box body: aluminium frame edges + see-through dark panels; inner diffuser walls light up during capture
+const H=BOX_TOP-BASE_TOP;
+for(const x of[-OUT_W/2,OUT_W/2]) for(const z of[-OUT_D/2,OUT_D/2]) vb.add(box(0.04,H,0.04,M.alu,x*0.98,BASE_TOP+H/2,z*0.98));
+for(const y of[BASE_TOP+0.02,BOX_TOP-0.02]){ vb.add(box(OUT_W,0.04,0.04,M.alu,0,y,-OUT_D/2*0.98),box(OUT_W,0.04,0.04,M.alu,0,y,OUT_D/2*0.98),box(0.04,0.04,OUT_D,M.alu,-OUT_W/2*0.98,y,0),box(0.04,0.04,OUT_D,M.alu,OUT_W/2*0.98,y,0)); }
+const walls=[box(OUT_W,H,0.01,M.wall,0,BASE_TOP+H/2,-OUT_D/2),box(OUT_W,H,0.01,M.wall,0,BASE_TOP+H/2,OUT_D/2),box(0.01,H,OUT_D,M.wall,-OUT_W/2,BASE_TOP+H/2,0),box(0.01,H,OUT_D,M.wall,OUT_W/2,BASE_TOP+H/2,0)];
+walls.forEach(w=>{w.castShadow=false;vb.add(w);});
+const IH=H-0.08;
+const diff=[box(IN_W,IH,0.006,M.diffuser,0,BASE_TOP+H/2,-IN_D/2),box(IN_W,IH,0.006,M.diffuser,0,BASE_TOP+H/2,IN_D/2),box(0.006,IH,IN_D,M.diffuser,-IN_W/2,BASE_TOP+H/2,0),box(0.006,IH,IN_D,M.diffuser,IN_W/2,BASE_TOP+H/2,0)];
+diff.forEach(d=>{d.castShadow=false;vb.add(d);});
+// cameras: 2 left, 2 right, 1 front (side housings), aimed at the block
+const camMeshes={stage1:[],stage2:[]};
+function camera3d(x,y,z,dir,group,stageKey){
+  const g=new THREE.Group(); g.position.set(x,y,z); group.add(g);
+  const body=box(0.06,0.06,0.1,M.dark); body.position.z=-0.05; g.add(body);
+  const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.03,20),M.lens.clone()); lens.rotation.x=PI/2; lens.position.z=0.015; g.add(lens);
+  g.lookAt(new THREE.Vector3(x+dir[0],y+dir[1],z+dir[2]));
+  camMeshes[stageKey].push(lens.material); return g;
+}
+const CAM_Y=BASE_TOP+0.26;
+for(const z of[-0.1,0.1]){ camera3d(-IN_W/2-0.07,CAM_Y,z,[1,0,0],vb,'stage1'); camera3d(IN_W/2+0.07,CAM_Y,z,[-1,0,0],vb,'stage1'); }
+camera3d(0.145,CAM_Y,IN_D/2+0.07,[0,0,-1],vb,'stage1');
+// through-beam product sensor (DIN5) across the box at the raised-block height
+const tx=box(0.03,0.05,0.04,M.dark,-IN_W/2+0.02,BEAM_Y,0.22), rx=box(0.03,0.05,0.04,M.dark,IN_W/2-0.02,BEAM_Y,0.22);
+vb.add(tx,rx);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,IN_W-0.04,8),M.beam); beam.rotation.z=PI/2; beam.position.set(0,BEAM_Y,0.22); vb.add(beam);
+// air shower nozzles + flow cones (DOUT3)
+const airCones=[];
+for(const x of[-0.3,0.3]) for(const z of[-0.2,0.2]){
+  vb.add(cyl(0.012,0.05,M.steel,x,BOX_TOP-0.06,z,12));
+  const c=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.3,16,1,true),M.air); c.position.set(x,BOX_TOP-0.24,z); vb.add(c); airCones.push(c);
+}
+// top cover with its 2 cameras, hinged at the back edge (opens backwards)
+const coverPivot=new THREE.Group(); coverPivot.position.set(0,BOX_TOP,-OUT_D/2); vb.add(coverPivot);
+const cover=new THREE.Group(); coverPivot.add(cover);
+cover.add(box(OUT_W-0.02,0.008,OUT_D-0.02,M.steel,0,0.004,OUT_D/2));
+cover.add(box(IN_W,HS,IN_D,M.wall,0,HS/2+0.008,OUT_D/2));
+for(const x of[-IN_W/2,IN_W/2]) for(const z of[OUT_D/2-IN_D/2,OUT_D/2+IN_D/2]) cover.add(box(0.035,HS,0.035,M.alu,x,HS/2+0.008,z));
+for(const x of[-0.1,0.1]) camera3d(x,0.02,OUT_D/2,[0,-1,0],cover,'stage1');
+label('<b>Top cover</b> · 2 cameras',cover,0,HS+0.1,OUT_D/2);
+// bottom plate (lift) with the 2 bottom cameras, on two cylinders
+const plate=new THREE.Group(); vb.add(plate);
+plate.add(box(0.46,0.02,0.40,M.steel,0,-0.01,0));
+plate.add(box(0.46,0.13,0.40,M.wall,0,-0.09,0));
+for(const x of[-0.1,0.1]) camera3d(x,-0.04,0,[0,1,0],plate,'stage2');
+const rods=[], CYL_X=0.17;
+for(const x of[-CYL_X,CYL_X]){
+  vb.add(cyl(0.04,0.5,M.alu,x,0.45,-0.14,24));
+  const r=cyl(0.015,1,M.steel,x,0,-0.14,16); vb.add(r); rods.push(r);
+}
+label('<b>Bottom plate</b> · 2 cameras',plate,0.34,-0.05,0.2);
+// limit switches (lit while their DIN is ON)
+const sensorMats={};
+function sensor(id,x,y,z,parent=vb){const m=std(0x39424a,.5,.2,{emissive:0x22ff66,emissiveIntensity:0}); const s=box(0.03,0.03,0.05,m,x,y,z); parent.add(s); sensorMats[id]=m; return s;}
+sensor('b_di0',-CYL_X-0.05,0.25,-0.14); sensor('b_di1',-CYL_X-0.05,0.68,-0.14); sensor('b_di4',CYL_X+0.05,0.68,-0.14);
+sensor('b_di2',0.3,BOX_TOP+0.02,OUT_D/2+0.02); sensor('b_di3',0.3,BOX_TOP+0.05,-OUT_D/2-0.04);
+// KG60 boards on the base, with their LED rows
+const kg60LEDs={};
+function kg60Board(name,ip,prefix,x,z,ry){
+  const g=new THREE.Group(); g.position.set(x,0.62,z); g.rotation.y=ry; vb.add(g);
+  g.add(box(0.16,0.11,0.05,std(0xf1e6c5,.6),0,0,0));
+  const ledGeo=new THREE.SphereGeometry(0.006,10,8);
+  for(let i=0;i<8;i++){ const m=new THREE.MeshBasicMaterial({color:0x3a2a1a}); const l=new THREE.Mesh(ledGeo,m); l.position.set(-0.06+i*0.017,0.03,0.027); g.add(l); kg60LEDs[`${prefix}_do${i}`]=m; }
+  for(let i=0;i<6;i++){ const m=new THREE.MeshBasicMaterial({color:0x1a263a}); const l=new THREE.Mesh(ledGeo,m); l.position.set(-0.06+i*0.017,-0.02,0.027); g.add(l); kg60LEDs[`${prefix}_di${i}`]=m; }
+  label(`<b>${name}</b> · ${ip}`,g,0,0.11,0);
+}
+kg60Board('KG60-BOX','192.168.21.200','b',OUT_W/2+0.03,0.12,PI/2);
+kg60Board('KG60-PLC','192.168.11.200','p',OUT_W/2+0.03,-0.14,PI/2);
+label('<b>Vision Box</b> · 780 × 590 mm, 7 + 2 cameras',vb,-0.2,BOX_TOP+0.42,0.1);
+
+/* ---- outfeed conveyor and infeed table ---- */
+const conv=new THREE.Group(); conv.position.set(OUT_X,0,0); scene.add(conv);
+conv.add(box(0.5,0.04,2.6,M.belt,0,STATION_TOP-0.02,0.6));
+for(const z of[-0.6,0.6,1.8]) for(const x of[-0.22,0.22]) conv.add(box(0.04,STATION_TOP-0.04,0.04,M.alu,x,(STATION_TOP-0.04)/2,z));
+for(const x of[-0.27,0.27]) conv.add(box(0.03,0.07,2.6,M.alu,x,STATION_TOP-0.01,0.6));
+label('<b>Outfeed</b> · OK route',conv,0,STATION_TOP+0.35,1.3);
+const table=new THREE.Group(); table.position.set(IN_X,0,0); scene.add(table);
+table.add(box(0.62,0.04,0.62,M.steel,0,STATION_TOP-0.02,0));
+for(const x of[-0.27,0.27]) for(const z of[-0.27,0.27]) table.add(box(0.04,STATION_TOP-0.04,0.04,M.alu,x,(STATION_TOP-0.04)/2,z));
+label('<b>Infeed</b>',table,0,STATION_TOP+0.4,0.2);
+
+/* ---- gantry ---- */
+const gan=new THREE.Group(); scene.add(gan);
+for(const x of[-2.0,2.7]) for(const z of[-0.75,0.75]) gan.add(box(0.1,RAIL_Y,0.1,M.aluDark,x,RAIL_Y/2,z));
+for(const z of[-0.75,0.75]) gan.add(box(4.8,0.14,0.12,M.aluDark,0.35,RAIL_Y,z));
+const bridge=new THREE.Group(); gan.add(bridge);
+bridge.add(box(0.2,0.12,1.62,std(0x3c4a5a,.5,.4),0,RAIL_Y+0.1,0));
+const ram=box(0.12,1,0.12,M.alu); bridge.add(ram);
+const head=new THREE.Group(); bridge.add(head);
+head.add(box(0.56,0.04,0.46,M.steel,0,0.02,0));
+head.add(box(0.3,0.08,0.2,M.dark,0,0.08,0));
+const fingers=[];
+for(const s of[-1,1]) for(const z of[-0.12,0.12]){ const f=box(0.03,0.27,0.05,M.dark,0,-0.135,z); f.userData.s=s; head.add(f); fingers.push(f); }
+label('<b>Gantry</b> · gripper',head,0,0.25,0.3);
+
+/* ---- blocks (cylinder heads) ---- */
+function makePart(){
+  const g=new THREE.Group();
+  g.add(sh(new THREE.Mesh(new RoundedBoxGeometry(PART.w,PART.h,PART.d,3,0.015),M.part))); g.children[0].position.y=PART.h/2;
+  for(const x of[-0.1,0.1]){ const b=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.006,24),M.bore); b.position.set(x,PART.h+0.002,0); g.add(b); }
+  for(const z of[-0.13,0.13]) g.add(box(PART.w*0.9,0.02,0.03,M.part,0,PART.h+0.01,z));
+  scene.add(g); return g;
+}
+const parts={A:makePart(),B:makePart(),C:makePart()};
+function partPose(id,t,plateY,g){
+  // returns [visible, x, bottomY, z]
+  if(id==='A'){
+    if(t<13.6) return [1,0,plateY,0];
+    if(t<29.6) return [1,g.x,g.y,0];
+    if(t<31) return [1,OUT_X,STATION_TOP,0];
+    if(t<38) return [1,OUT_X,STATION_TOP,(t-31)/7*1.9];
+    return [0];
+  }
+  if(id==='B'){
+    if(t<40.1) return [1,IN_X,STATION_TOP,0];
+    if(t<47.7) return [1,g.x,g.y,0];
+    if(t<69.0) return [1,0,plateY,0];
+    return [1,g.x,g.y,0];
+  }
+  if(t<41) return [0];
+  return [1,IN_X,STATION_TOP,Math.max(0,1.2-(t-41)/2*1.2)];
+}
+
+/* ===================== apply a time ===================== */
+const tmpC=new THREE.Color();
+function capturing(t){ for(const c of CAPTURES) if(t>=c.s&&t<c.e) return c.stage; return 0; }
+function applyTime(t){
+  const pl=plateLow(t), plateY=lerp(PLATE_UP,PLATE_DN,pl);
+  plate.position.set(0,plateY,0);
+  for(const r of rods){ const top=plateY-0.15, bot=0.7; r.scale.y=Math.max(0.01,top-bot); r.position.y=(top+bot)/2; }
+  coverPivot.rotation.x=-(1-coverClosed(t))*1.75;
+  const g=gantryAt(t);
+  bridge.position.x=g.x;
+  const headY=g.y+PART.h+0.03;
+  head.position.y=headY; ram.scale.y=Math.max(0.05,RAIL_Y-headY); ram.position.y=(RAIL_Y+headY)/2;
+  for(const f of fingers) f.position.x=f.userData.s*(PART.w/2+0.017+g.open*0.06);
+  for(const id of['A','B','C']){ const p=partPose(id,t,plateY,g), o=parts[id]; o.visible=!!p[0]; if(p[0]) o.position.set(p[1],p[2],p[3]); }
+  // lights, cameras, air, beam
+  const cap=capturing(t), flick=0.85+0.15*Math.sin(t*40);
+  M.diffuser.emissiveIntensity=cap?1.8*flick:0;
+  boxLight.intensity=cap?12*flick:0;
+  for(const m of camMeshes.stage1) m.emissiveIntensity=cap===1?2.2:0;
+  for(const m of camMeshes.stage2) m.emissiveIntensity=cap===2?2.2:0;
+  const air=valueAt(SIG.b_do3,t); M.air.opacity=air?0.18+0.08*Math.sin(t*25):0;
+  airCones.forEach((c,i)=>{c.visible=!!air; c.scale.y=1+0.1*Math.sin(t*30+i);});
+  const clear=valueAt(SIG.b_di5,t); M.beam.color.set(clear?0xff3b30:0x7a1d18); M.beam.opacity=clear?0.9:0.35;
+  // sensors and board LEDs
+  for(const id in sensorMats) sensorMats[id].emissiveIntensity=valueAt(SIG[id],t)?1.6:0;
+  for(const s of SIGNALS){ if(!s.id) continue; const m=kg60LEDs[s.id]; if(!m) continue; const v=valueAt(s,t);
+    m.color.set(v?(s.dir==='out'?0xff9a2e:0x5aa8ff):(s.dir==='out'?0x3a2a1a:0x1a263a)); }
+  updateIO(t); updateStep(t);
+}
+
+/* ===================== I/O panel ===================== */
+const iogrid=document.getElementById('iogrid');
+const rowEls={};
+const ROW=18;
+const ROWS=SIGNALS.length+1;            // +1 for the time axis
+let r=1;
+for(const s of SIGNALS){
+  if(s.grp){ const d=document.createElement('div'); d.className='grp'; d.style.gridRow=r; d.textContent=s.grp; iogrid.appendChild(d); r++; continue; }
+  const led=document.createElement('div'); led.className='led'; led.style.gridRow=r; led.style.gridColumn=1;
+  const sg=document.createElement('div'); sg.className='sig'; sg.style.gridRow=r; sg.style.gridColumn=2;
+  sg.innerHTML=`<span class="ch ${s.dir}">${s.ch}</span><span class="nm">${s.name}</span><span class="st"></span>`;
+  iogrid.append(led,sg); rowEls[s.id]={led,st:sg.querySelector('.st'),row:r-1}; r++;
+}
+const axis=document.createElement('div'); axis.className='grp'; axis.style.gridRow=r; axis.textContent='seconds'; iogrid.appendChild(axis);
+const wrap=document.createElement('div'); wrap.className='wavewrap'; wrap.style.gridRow=`1 / ${ROWS+1}`;
+const wcv=document.createElement('canvas'); const ph=document.createElement('div'); ph.className='playhead';
+wrap.append(wcv,ph); iogrid.appendChild(wrap);
+let DUR=DURATION_FALLBACK;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function drawWaves(){
+  const w=wrap.clientWidth, h=ROWS*ROW, dpr=Math.min(devicePixelRatio,2);
+  wcv.width=Math.max(1,w*dpr); wcv.height=h*dpr; const x=wcv.getContext('2d'); x.scale(dpr,dpr);
+  x.fillStyle=css('--wave-bg'); x.fillRect(0,0,w,h);
+  const X=t=>t/DUR*w;
+  x.strokeStyle=css('--line'); x.lineWidth=1;
+  for(let s=10;s<DUR;s+=10){ x.beginPath(); x.moveTo(X(s)+.5,0); x.lineTo(X(s)+.5,h-ROW); x.stroke(); }
+  x.fillStyle=css('--muted'); x.font='10px "IBM Plex Mono", monospace'; x.textAlign='center';
+  for(let s=0;s<=DUR;s+=10) x.fillText(String(s),Math.min(w-8,Math.max(8,X(s))),h-6);
+  SIGNALS.forEach((s,i)=>{
+    if(!s.id) return;
+    const y0=i*ROW, hi=y0+4, lo=y0+ROW-4, col=css(s.dir==='out'?'--out':'--in');
+    x.strokeStyle=col; x.fillStyle=col; x.lineWidth=1.6;
+    x.beginPath(); let prev=null;
+    for(let px=0;px<=w;px++){ const t=px/w*DUR, v=valueAt(s,t), y=v?hi:lo;
+      if(prev===null) x.moveTo(px,y); else if(prev!==y){ x.lineTo(px,prev); x.lineTo(px,y);} else x.lineTo(px,y); prev=y; }
+    x.stroke();
+    x.globalAlpha=0.16;
+    for(let px=0;px<w;px++){ if(valueAt(s,px/w*DUR)) x.fillRect(px,hi,1,lo-hi); }
+    x.globalAlpha=1;
+  });
+}
+function updateIO(t){
+  for(const s of SIGNALS){ if(!s.id) continue; const e=rowEls[s.id], v=valueAt(s,t);
+    e.led.classList.toggle('on',!!v); e.st.textContent=v?(s.on||'ON'):(s.off||'OFF'); }
+  ph.style.left=`${clamp(t/DUR)*wrap.clientWidth-1}px`;
+}
+wrap.addEventListener('click',e=>{const b=wrap.getBoundingClientRect(); seek((e.clientX-b.left)/b.width*DUR);});
+new ResizeObserver(drawWaves).observe(wrap);
+
+const stepEl=document.getElementById('step'); let lastStep=-1;
+function updateStep(t){ let k=0; for(let i=0;i<STEPS.length;i++) if(t>=STEPS[i][0]) k=i; if(k!==lastStep){ lastStep=k; stepEl.innerHTML=`<b>${STEPS[k][1]}</b>${STEPS[k][2]}`; } }
+
+/* ===================== clock: the video is the master ===================== */
+const vid=document.getElementById('vid');
+const $=id=>document.getElementById(id);
+const scrub=$('scrub');
+let videoOK=true, fallbackT=0, fallbackPlaying=false, speed=1;
+vid.addEventListener('loadedmetadata',()=>{ DUR=vid.duration||DURATION_FALLBACK; scrub.max=DUR.toFixed(2); drawWaves(); });
+vid.addEventListener('error',()=>{ videoOK=false; $('vt').textContent='video could not load'; });
+vid.addEventListener('ended',()=>{ vid.currentTime=0; vid.play().catch(()=>{}); });
+vid.addEventListener('play',()=>setPlayUI(true)); vid.addEventListener('pause',()=>setPlayUI(false));
+function now(){ return videoOK?vid.currentTime:fallbackT; }
+function seek(t){ t=clamp(t,0,DUR-0.05); if(videoOK) vid.currentTime=t; else fallbackT=t; }
+function setPlayUI(p){ $('playTxt').textContent=p?'Pause':'Play'; $('play').setAttribute('aria-label',p?'Pause':'Play');
+  $('playIcon').innerHTML=p?'<rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/>':'<path d="M4 2.2v11.6a.6.6 0 0 0 .9.5l9.3-5.8a.6.6 0 0 0 0-1L4.9 1.7a.6.6 0 0 0-.9.5z"/>'; }
+$('play').onclick=()=>{ if(videoOK){ if(vid.paused) vid.play().catch(()=>{ videoOK=false; fallbackPlaying=true; setPlayUI(true); }); else vid.pause(); } else { fallbackPlaying=!fallbackPlaying; setPlayUI(fallbackPlaying); } };
+$('restart').onclick=()=>{ seek(0); if(videoOK) vid.play().catch(()=>{}); else { fallbackPlaying=true; setPlayUI(true);} };
+let scrubbing=false;
+scrub.addEventListener('input',()=>{ scrubbing=true; seek(+scrub.value); });
+scrub.addEventListener('change',()=>{ scrubbing=false; });
+function segGroup(id,cb){const g=$(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cb(b.dataset.v);g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});}
+segGroup('speed',v=>{ speed=+v; vid.playbackRate=speed; });
+addEventListener('keydown',e=>{ if(e.target.closest&&e.target.closest('input')) return;
+  if(e.code==='Space'){ e.preventDefault(); $('play').click(); }
+  if(e.key==='ArrowRight') seek(now()+1); if(e.key==='ArrowLeft') seek(now()-1); });
+
+/* ===================== camera presets ===================== */
+const CAMS={cell:{p:[1.75,2.45,3.25],t:[0.35,1.25,0]},box:{p:[0.95,1.85,1.35],t:[0,1.22,0]}};
+let camMode='cell';
+segGroup('cams',v=>{ camMode=v; });
+controls.addEventListener('start',()=>{ camMode='free'; $('cams').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false')); });
+const gP=new THREE.Vector3(), gT=new THREE.Vector3();
+function steer(dt,t){
+  if(camMode==='free') return;
+  if(camMode==='gantry'){ const g=gantryAt(t); gT.set(g.x,1.4,0); gP.set(g.x+1.2,2.4,2.3); }
+  else { const c=CAMS[camMode]; gP.set(...c.p); gT.set(...c.t); }
+  if(camera.aspect<1){ gP.sub(gT).multiplyScalar(1.35).add(gT); }
+  const k=1-Math.exp(-dt*2.5); camera.position.lerp(gP,k); controls.target.lerp(gT,k);
+}
+camera.position.set(...CAMS.cell.p); controls.target.set(...CAMS.cell.t);
+$('xray').onclick=e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',String(on));
+  M.wall.opacity=on?0.28:0.97; M.diffuser.opacity=on?0.5:1; };
+$('lblToggle').onclick=e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',String(on)); labelRenderer.domElement.hidden=!on; };
+
+/* ===================== theme ===================== */
+function applyTheme(){
+  const bg=new THREE.Color(css('--scene')||'#dfe5e3'); scene.background=bg; scene.fog=new THREE.Fog(bg,9,22);
+  floor.material.color.set(css('--floor')||'#cfd6d3');
+  if(grid){scene.remove(grid);grid.geometry.dispose();}
+  const gc=new THREE.Color(css('--grid')||'#b9c3bf'); grid=new THREE.GridHelper(20,40,gc,gc); grid.position.y=0.001; grid.material.transparent=true; grid.material.opacity=0.5; scene.add(grid);
+  drawWaves();
+}
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ===================== loop ===================== */
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); renderer.domElement.style.width=w+'px'; renderer.domElement.style.height=h+'px'; labelRenderer.setSize(w,h); camera.aspect=w/Math.max(1,h); camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.1);
+  if(!videoOK&&fallbackPlaying){ fallbackT+=dt*speed; if(fallbackT>=DUR) fallbackT=0; }
+  const t=now();
+  applyTime(t);
+  if(!scrubbing) scrub.value=t;
+  $('time').textContent=`${t.toFixed(1)} / ${DUR.toFixed(1)} s`; $('vt').textContent=`${t.toFixed(1)} s`;
+  steer(dt,t); controls.update();
+  renderer.render(scene,camera); labelRenderer.render(scene,camera);
+});
+</script>
+</body>
+</html>

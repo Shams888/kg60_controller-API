@@ -11,6 +11,15 @@ system (Vision Box). That cell has two KISAN KG60 [6050] Modbus/TCP I/O boards:
 Wiring diagrams for both boards (rev 0.3, matching those configs) are in
 [`docs/wiring/`](docs/wiring/).
 
+## Interactive demo
+
+[`demo/index.html`](demo/index.html) is a 3D model of the Vision Box cell that
+plays in sync with real CCTV footage of the cell (`demo/vision-box-cctv.mp4`),
+with every KG60-BOX and KG60-PLC signal shown live as LEDs and waveforms. The
+video drives the clock: play, pause, scrub or change speed and the 3D cell and
+the I/O follow. Signal timing is reconstructed from the configured cycle and
+matched to the video by eye; it is not a recorded log.
+
 ## What is here
 
 | Path | What it is |
