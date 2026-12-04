@@ -1,0 +1,299 @@
+# THE VISION BOX'S KG60 BOARD: the top cover, the bottom plate and the air
+# shower.
+#
+# Read by `core/kg60_controller.py`, which runs the commands listed under
+# `commands:` and latches the states those steps `wait_for:`. A command named
+# here is executed here and nowhere else — the same arrangement the lights use
+# in `config/light_mapping.yaml`.
+#
+# `kg60_vision_box:` in the run.yaml mode block picks the implementation:
+#
+#   real   the board at `ip:` below. The plant.
+#   fake   the same commands and the same latched states, no Modbus link.
+#          A motion "arrives" after its `travel_s`.
+#   off    not attached. These commands and states then have NO owner, and any
+#          step list that uses one fails by name on the first step rather than
+#          in the middle of a part. There is no PLC to fall back on.
+#
+# The board is a KISAN KG60 [6050]: Dout0-Dout7 (coils) and Din0-Din5 (packed
+# into one input register). Addresses here are those numbers, nothing else.
+# The standalone panel in `kg60_controller/` reads the same terminals from
+# `kg60_controller/kg60-box.yaml`; keep the two in step.
+
+# Which board this is. Every lifecycle name in run.yaml is derived from it:
+#   init_kg60_vision_box_controller / exit_kg60_vision_box_controller
+#   kg60_vision_box_controller_ready
+# and it is also the `enums_commands:` group this file is checked against.
+role: kg60_vision_box_controller
+
+# --- link -------------------------------------------------------------------
+ip: "192.168.21.200"
+port: 502
+unit_id: 1
+# Seconds to wait for one Modbus answer, and how a failed command is retried.
+# These are the DRIVER's, not the machine's: they cover a dropped packet, not a
+# slow cylinder. What a slow cylinder needs is `timing:` below.
+#
+# This board answers a healthy read in single-digit milliseconds, so `timeout`
+# is not a wait for the board — it is how long a LOST answer costs before the
+# next attempt starts. At 3s with `retry_delay: 1` a failed command took up to
+# 12s, and `write Dout4` fails on roughly one attempt in seven here. 0.5s is
+# still a hundred times the healthy round trip.
+#
+# A SHORT TIMEOUT IS NOT A SHORT BUDGET, and the two must not be confused.
+# What decides whether a disturbance is survived is the total time before a
+# command is abandoned. Measured from the log: 82% of failed writes are
+# followed by ~31 consecutive successful polls within 0.4s, so nearly every
+# one is a single lost frame — but 3 read incidents needed the whole of the
+# old 11s. Both have to be served, so the gap grows instead of being fixed:
+#
+#     attempt lands at  0.50  1.05  1.70  2.65  4.50  9.00  13.50 s
+#
+# 13.5s total, LONGER than the 11s these numbers replace, while the retry that
+# resolves the common case happens at 1.05s instead of 7.00s. `retry_budget_s`
+# computes this and the board logs it at open, so it is never arithmetic done
+# in someone's head.
+#
+# A POLL is not retried at all, whatever this says: the poll loop reissues it
+# every `poll_interval_s`. That reasoning was right about the retry and wrong
+# about what else the retry had been doing. The old 3 attempts with a 1s gap
+# ALSO bridged the reconnect — a failed transaction closes the socket and the
+# supervisor needs about 0.7s to bring it back, and the retries covered that
+# gap. With a single attempt the poll cannot, so seven polls per fault found
+# the link down and each logged an error and counted as an input failure:
+# 690 of 807 logged failures on the first afternoon were that, not the board,
+# and they kept "the inputs are not answering" on the operator's screen.
+#
+# `_poll_once` now skips the read while the link is down and reports on how
+# long the inputs have actually been unreadable, not on a count of failures.
+# See `poll_outage_grace_s`.
+#
+# config/kg60_plc.yaml is deliberately left at the old 3/3/1 for now, so the
+# gantry board is an unchanged control to compare this one against.
+# `timeout` is for a TRANSACTION. Opening the socket gets its own, longer
+# allowance: pymodbus keeps one number for both, and the two want opposite
+# things. The board is slow to accept a connection in exactly the state where
+# reconnecting matters — the log shows the connect itself timing out at 0.5s
+# and then succeeding 1.7s later, which added the whole reconnect delay to
+# every recovery. 0 derives one from `timeout`.
+#
+# 1.5 and not 3: an attempt that EXPIRES is pure blind time added to an outage
+# the poll is already counting. A healthy connect to this board is measured at
+# 0.2s, so 1.5s is sevenfold headroom for the slow accept above, and an
+# attempt that is not going to work gives up in half the time and retries.
+connect_timeout: 1.5
+# Tries ONE input poll gets. The retry here is what RECONNECTS after a failed
+# transaction closed the socket, which is how a single lost frame recovers
+# without anything reaching the operator. 1 removed that and made every blip a
+# reported fault; `max_retries` would blind the limit switches for 13.5s.
+# 3 costs 1.70s worst case with the timings below.
+poll_retries: 3
+timeout: 0.5
+max_retries: 7
+retry_delay: 0.05
+retry_backoff: 3.0
+retry_delay_max: 4.0
+# Cap on the delay between background reconnect attempts after the link drops.
+reconnect_max_delay_s: 5
+# KG60 inputs read HIGH when open. true means a switch that pulls the input to
+# GND is ACTIVE, which is how NPN/sinking sensors and dry contacts are wired.
+# This is the board-wide convention; one terminal that disagrees gets
+# `invert: true` on its own entry below.
+input_active_low: true
+
+enabled: true
+# Refuse to start when the config cannot be right (an address off the board, a
+# command naming a state nothing declares). Always leave this on: the failure it
+# prevents happens with the gantry already moving.
+strict: true
+
+# --- timing -----------------------------------------------------------------
+# HOW LONG EACH SIGNAL IS DRIVEN, AND HOW LONG ONE IS READ BEFORE IT IS
+# BELIEVED. This block is the contract with the hardware, and the reason it is
+# config: the numbers are properties of the valves and switches on this rig, not
+# of the software.
+#
+# Every key below is also settable on a single command, under `commands:`, and
+# the per-command value wins. `debounce_s` is settable on a single input.
+timing:
+  # A LEVEL board. The cover valve is held open by its coil, so a command must
+  # not release what it just drove: pulse_s is 0 here and only the gantry link
+  # (config/kg60_plc.yaml) uses momentary writes.
+  pulse_s: 0.0
+  # Minimum quiet time before the SAME output may change level again. Protects
+  # against a step list that closes a cover it opened two steps earlier faster
+  # than the valve can follow.
+  command_gap_s: 0.05
+  # Pause after a command's write before the step returns. Non-zero because a
+  # solenoid takes a few milliseconds to shift and the next step should not
+  # start reading limit switches inside that window.
+  settle_s: 0.02
+  # How often the four limit switches are read. Every `wait_for:` on a state
+  # below resolves within one of these, so this is the latency between a
+  # cylinder arriving and the next step starting. 0.05-0.1 is right for air.
+  poll_interval_s: 0.1
+  # How long a switch must read the same before the bus believes it. A limit
+  # switch bounces on contact, and a single believed blip starts a capture with
+  # the cover still moving.
+  input_debounce_s: 0.08
+  # These switches are wired, so nothing normally reaches the timer path. This
+  # is the fallback for a state no input confirms, and the default for a
+  # command that does not give its own.
+  travel_s: 2.0
+  # How long a `wait_for` on one of this board's states may take before the step
+  # fails. A `timeout_s:` on the step in run.yaml still wins.
+  ack_timeout_s: 15.0
+  # Not needed here: a cover that is still open really is still open, so the
+  # switch may be believed the moment a command clears its state. Contrast
+  # config/kg60_plc.yaml, where the far side has to drop its line first.
+  clear_hold_s: 0.0
+  # `fake` mode only: how long a state with no travel_s takes to arrive.
+  ack_after_s: 0.5
+
+# --- terminals --------------------------------------------------------------
+# Outputs: name -> Dout. The names are used by `commands:` below and are what
+# `state()` reports, so call them after the mechanism, not after the wire.
+#
+# The `commands:` block below is the source of truth for which level does what;
+# these notes follow it. They said the opposite until now, and they were read
+# as the wiring when a Modbus fault was being traced to a mechanism.
+outputs:
+  top_cover: 4        # Dout4  false = open,   true = close
+  bottom_plate: 5     # Dout5  false = raised, true = lowered
+  air_shower: 3       # Dout3  false = off,    true = on
+# Inputs: state name -> Din. The key IS the `wait_for:` name in run.yaml,
+# because on this machine the state and the switch are the same thing.
+#
+# A state with a switch here is read from the hardware, always: the cover
+# latches "is opened" because the switch closed, never because a timer expired,
+# and it un-latches on its own when the cover leaves the limit.
+inputs:
+  bottom_plate_is_lowered: 0   # Din0  cylinder down
+  bottom_plate_is_raised: 1    # Din1  cylinder up
+  top_cover_is_closed: 2       # Din2  cover closed
+  top_cover_is_opened: 3       # Din3  cover open
+  # The two CLEARANCE switches. Nothing this board drives can reach them — no
+  # command `sets:` or `clears:` either one — so they are levels this side only
+  # reads, the way `gantry_ready` is on the other board. `cycle_processing`
+  # waits on both before `gantry_input_product_request`, which is what stops a
+  # part being asked for into a box that still holds one.
+  #
+  # A run.yaml step on the OTHER board may clear one: the discharge requests in
+  # `decision_processing` say `clears: ["product_is_cleared"]`. That only blanks
+  # it for `clear_hold_s`; after that it is the switch's level again, nothing
+  # remembered. A level reads "clear" both BEFORE the gantry comes in and after
+  # it leaves, so the order is said in run.yaml instead: `wait_for:
+  # gantry_in_vision_box` before the decision, `product_is_cleared` after it.
+  #
+  # In `fake` mode a state with a switch that no command touches starts TRUE:
+  # an idle gantry is clear, and a bench run must not wait for a gantry that is
+  # not there. On the rig they read from the terminals like every other input.
+  product_is_cleared: 5             # Din4  the gantry is out of the vision box
+  bottom_plate_raised_2nd_sensor: 
+    address: 4            # Din5  no block left in the vision box
+    invert: true
+  # The SAME switch read the other way round: true while the gantry is in the
+  # box. Keep its address equal to `product_is_cleared`'s.
+  product_in_vision_box:
+    address: 5
+    invert: true
+
+#
+# The long form, for a switch that disagrees with `input_active_low`, needs its
+# own debounce, or whose terminal name is not its state name:
+#
+# inputs:
+#   - name: "top_cover_open_switch"
+#     address: 3
+#     signal: "top_cover_is_opened"
+#     invert: false
+#     debounce_s: 0.15
+
+# --- commands ---------------------------------------------------------------
+# Each key is a `command:` in run.yaml's `process:` lists.
+#
+#   output/value  the valve, and the level to drive it to
+#   outputs:      a mapping instead, for a command that moves two at once
+#   sets          the states this command eventually reaches
+#   clears        the states it invalidates the MOMENT it starts. Without this
+#                 a `wait_for` right after the command returns instantly on the
+#                 previous cycle's latch.
+#   requires      states that must be true before the command may be sent. An
+#                 interlock. Empty unless the machine actually needs one.
+#   any timing:   key above, for this command alone
+commands:
+  top_cover_opening:
+    output: top_cover
+    value: false
+    sets: ["top_cover_is_opened"]
+    clears: ["top_cover_is_closed"]
+    travel_s: 2.0
+    description: "Open the top cover to its limit switch."
+
+  top_cover_closing:
+    output: top_cover
+    value: true
+    sets: ["top_cover_is_closed"]
+    clears: ["top_cover_is_opened"]
+    travel_s: 2.0
+    # The plate must be down before the cover comes across it. Both switches
+    # are wired, so this is a real interlock and not one on a timer; uncomment
+    # once the step order has been walked through on the rig.
+    # requires: ["bottom_plate_is_lowered"]
+    description: "Close the top cover to its limit switch."
+
+  # THE AIR SHOWER. A level like the two valves: Dout3 stays where a command
+  # left it (`pulse_s: 0` above), so the air keeps blowing from
+  # `start_air_shower` until `stop_air_shower`. No switch confirms it, so its
+  # two states are latched on the timer — and `travel_s: 0` latches them at
+  # once, since there is no motion to wait out. run.yaml sends both as
+  # `periodical_command:` steps, every `every_n_cycles` parts.
+  start_air_shower:
+    output: air_shower
+    value: true
+    sets: ["air_shower_is_running"]
+    clears: ["air_shower_is_off"]
+    travel_s: 0
+    description: "Start the air shower to blow the box clean."
+
+  stop_air_shower:
+    output: air_shower
+    value: false
+    sets: ["air_shower_is_off"]
+    clears: ["air_shower_is_running"]
+    travel_s: 0
+    description: "Stop the air shower."
+
+  bottom_plate_raising:
+    output: bottom_plate
+    value: false
+    sets: ["bottom_plate_is_raised"]
+    clears: ["bottom_plate_is_lowered"]
+    travel_s: 1.5
+    description: "Raise the bottom plate (cylinder block up) to its limit."
+
+  bottom_plate_lowering:
+    output: bottom_plate
+    value: true
+    sets: ["bottom_plate_is_lowered"]
+    clears: ["bottom_plate_is_raised"]
+    travel_s: 1.5
+    description: "Lower the bottom plate (cylinder block down) to its limit."
+
+# What is latched at `init_kg60_vision_box_controller` before the first part.
+# `fake` mode starts from all of it. In REAL mode a state with a switch under
+# `inputs:` is never taken from here — only from the switch, once the poll has
+# read it — so of this list only `air_shower_is_off` applies on the rig.
+initial_states:
+  - "top_cover_is_closed"
+  - "bottom_plate_is_lowered"
+  # A STATE, not a command: nothing is written at init. With no switch on the
+  # air shower this is a claim, not a reading, until the first start/stop.
+  - "air_shower_is_off"
+# What an emergency stop drives these outputs to. EMPTY ON PURPOSE.
+#
+# Dropping a valve drops whatever it was holding, and a plate under a cylinder
+# block is exactly that. The stop leaves every output where it was, which is the
+# state an operator walks up to; fill this in only for a mechanism whose
+# de-energised position is genuinely the safe one.
+safe_outputs: {}

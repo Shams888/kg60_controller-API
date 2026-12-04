@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1220" viewBox="0 0 1600 1220">
+<rect x="0" y="0" width="1600" height="1220" fill="#ffffff"/>
+<text x="60" y="72" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="start" fill="#1f2328">KG60-BOX ↔ Vision Box field wiring</text>
+<text x="60" y="102" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#6b7280">Rev 0.3 · 4 Dec 2026 · matches config/kg60_vision_box.yaml · prepared by Shams</text>
+<rect x="1130" y="44" width="410" height="196" rx="6" fill="#f7f8f9" stroke="#c9ced4" stroke-width="1.5"/>
+<text x="1146" y="72" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Legend</text>
+<path d="M1148 100 H1200" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="105" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">+24 V DC</text>
+<path d="M1148 126 H1200" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="131" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">0 V / common</text>
+<path d="M1148 152 H1200" fill="none" stroke="#e07a1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="157" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">Output: KG60 DOUT → valve (sinking)</text>
+<path d="M1148 178 H1200" fill="none" stroke="#1f6fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="183" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">Input: sensor signal → KG60 DIN</text>
+<path d="M1148 204 H1200" fill="none" stroke="#2e8b57" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<text x="1214" y="209" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">Ethernet · Modbus TCP</text>
+<circle cx="1174" cy="228" r="4.5" fill="#1f2328"/>
+<text x="1214" y="233" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">• joined     ⌒ crossing, not joined</text>
+<rect x="640" y="150" width="360" height="70" rx="4" fill="#eef2f7" stroke="#1f2328" stroke-width="2"/>
+<text x="820" y="180" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1f2328">Vision PC</text>
+<text x="820" y="204" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="normal" text-anchor="middle" fill="#1f2328">eno1np0 · 192.168.21.50</text>
+<path d="M820 220 V330" fill="none" stroke="#2e8b57" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<text x="832" y="282" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#2e8b57">Ethernet · Modbus TCP 502</text>
+<rect x="640" y="330" width="360" height="620" rx="6" fill="#fdf3d8" stroke="#1f2328" stroke-width="2.5"/>
+<text x="820" y="556" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#1f2328">KG60-BOX</text>
+<text x="820" y="584" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#1f2328">KISAN KG60 [6050]</text>
+<text x="820" y="616" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="normal" text-anchor="middle" fill="#1f2328">192.168.21.200</text>
+<text x="820" y="636" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="normal" text-anchor="middle" fill="#1f2328">TCP 502 · unit 1</text>
+<text x="820" y="704" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="middle" fill="#6b7280">6 DIN, active low</text>
+<text x="820" y="722" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="middle" fill="#6b7280">8 DOUT, sinking</text>
+<circle cx="640" cy="370" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="375" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT7</text>
+<circle cx="640" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="435" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT6</text>
+<circle cx="640" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="495" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT5</text>
+<circle cx="640" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="555" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT4</text>
+<circle cx="640" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="615" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT3</text>
+<circle cx="640" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="675" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT2</text>
+<circle cx="640" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="735" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT1</text>
+<circle cx="640" cy="790" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="795" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT0</text>
+<circle cx="1000" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="435" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN5</text>
+<circle cx="1000" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="495" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN4</text>
+<circle cx="1000" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="555" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN3</text>
+<circle cx="1000" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="615" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN2</text>
+<circle cx="1000" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="675" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN1</text>
+<circle cx="1000" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="735" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN0</text>
+<circle cx="1000" cy="790" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="795" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">COM</text>
+<circle cx="760" cy="950" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="760" y="936" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="middle" fill="#1f2328">VCC</text>
+<circle cx="880" cy="950" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="880" y="936" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="middle" fill="#1f2328">GND</text>
+<text x="626" y="375" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="435" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="675" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="735" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="795" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<path d="M110 1000 H1470" fill="none" stroke="#d32f2f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M880 1025 H1500" fill="none" stroke="#1f2328" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="130" y="990" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#d32f2f">+24 V</text>
+<text x="1180" y="1047" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">0 V / common</text>
+<rect x="1080" y="860" width="230" height="70" rx="4" fill="#fbe5df" stroke="#1f2328" stroke-width="2"/>
+<text x="1195" y="890" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">24 V DC power supply</text>
+<text x="1120" y="918" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#d32f2f">+</text>
+<text x="1270" y="918" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#1f2328">−</text>
+<path d="M1120 930 V1000" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1120" cy="1000" r="4.5" fill="#d32f2f"/>
+<path d="M1270 930 V994 a6 6 0 0 1 0 12 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1270" cy="1025" r="4.5" fill="#1f2328"/>
+<path d="M760 950 V1000" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="760" cy="1000" r="4.5" fill="#d32f2f"/>
+<path d="M880 950 V994 a6 6 0 0 1 0 12 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="880" cy="1025" r="4.5" fill="#1f2328"/>
+<path d="M1000 790 H1050 V994 a6 6 0 0 1 0 12 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1050" cy="1025" r="4.5" fill="#1f2328"/>
+<text x="1058" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">input common</text>
+<path d="M110 490 V1000" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="110" cy="1000" r="4.5" fill="#d32f2f"/>
+<rect x="150" y="464" width="290" height="52" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="166" y="486" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Bottom plate valve (SOL)</text>
+<text x="166" y="506" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">bottom_plate · F raise / T lower</text>
+<path d="M110 490 H150" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="142" y="484" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="end" fill="#d32f2f">+</text>
+<path d="M440 490 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="448" y="484" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">−</text>
+<circle cx="150" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="440" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<rect x="150" y="524" width="290" height="52" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="166" y="546" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Top cover valve (SOL)</text>
+<text x="166" y="566" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">top_cover · F open / T close</text>
+<path d="M110 550 H150" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="110" cy="550" r="4.5" fill="#d32f2f"/>
+<text x="142" y="544" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="end" fill="#d32f2f">+</text>
+<path d="M440 550 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="448" y="544" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">−</text>
+<circle cx="150" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="440" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<rect x="150" y="584" width="290" height="52" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="166" y="606" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Air shower valve (SOL)</text>
+<text x="166" y="626" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">air_shower · T on / F off</text>
+<path d="M110 610 H150" fill="none" stroke="#d32f2f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="110" cy="610" r="4.5" fill="#d32f2f"/>
+<text x="142" y="604" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="end" fill="#d32f2f">+</text>
+<path d="M440 610 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="448" y="604" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">−</text>
+<circle cx="150" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="440" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="150" y="444" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#6b7280">Air cylinders and air shower (24 V solenoids)</text>
+<rect x="1140" y="300" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="321" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Product presence · emitter (Tx)</text>
+<text x="1154" y="340" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">power only, no signal wire</text>
+<path d="M1440 314 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 334 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1470 314 V1000" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="1000" r="4.5" fill="#d32f2f"/>
+<path d="M1500 334 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1500" cy="1025" r="4.5" fill="#1f2328"/>
+<path d="M1390 348 V400" fill="none" stroke="#c28a00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M1384 396 L1390 405 L1396 396" fill="none" stroke="#c28a00" stroke-width="2"/>
+<text x="1378" y="372" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="end" fill="#9a6d00">light beam across the box</text>
+<rect x="1140" y="406" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="427" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Product presence · receiver (Rx)</text>
+<text x="1154" y="446" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">product_is_cleared / _in_vision_box*</text>
+<path d="M1000 430 H1140" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1140" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1440 420 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 440 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="420" r="4.5" fill="#d32f2f"/>
+<circle cx="1500" cy="440" r="4.5" fill="#1f2328"/>
+<rect x="1140" y="466" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="487" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Plate UP sensor (2nd)</text>
+<text x="1154" y="506" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">bottom_plate_raised_2nd_sensor*</text>
+<path d="M1000 490 H1140" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1140" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1440 480 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 500 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="480" r="4.5" fill="#d32f2f"/>
+<circle cx="1500" cy="500" r="4.5" fill="#1f2328"/>
+<rect x="1140" y="526" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="547" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Cover OPEN sensor</text>
+<text x="1154" y="566" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">top_cover_is_opened</text>
+<path d="M1000 550 H1140" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1140" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1440 540 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 560 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="540" r="4.5" fill="#d32f2f"/>
+<circle cx="1500" cy="560" r="4.5" fill="#1f2328"/>
+<rect x="1140" y="586" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="607" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Cover CLOSED sensor</text>
+<text x="1154" y="626" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">top_cover_is_closed</text>
+<path d="M1000 610 H1140" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1140" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1440 600 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 620 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="600" r="4.5" fill="#d32f2f"/>
+<circle cx="1500" cy="620" r="4.5" fill="#1f2328"/>
+<rect x="1140" y="646" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="667" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Plate UP sensor</text>
+<text x="1154" y="686" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">bottom_plate_is_raised</text>
+<path d="M1000 670 H1140" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1140" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1440 660 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 680 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="660" r="4.5" fill="#d32f2f"/>
+<circle cx="1500" cy="680" r="4.5" fill="#1f2328"/>
+<rect x="1140" y="706" width="300" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1154" y="727" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Plate DOWN sensor</text>
+<text x="1154" y="746" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">bottom_plate_is_lowered</text>
+<path d="M1000 730 H1140" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1140" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1440 720 H1470" fill="none" stroke="#d32f2f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1440 740 H1464 a6 6 0 0 1 12 0 H1500" fill="none" stroke="#1f2328" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1470" cy="720" r="4.5" fill="#d32f2f"/>
+<circle cx="1500" cy="740" r="4.5" fill="#1f2328"/>
+<text x="1140" y="284" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#6b7280">Vision Box sensors (NPN, 3-wire)</text>
+<text x="60" y="1072" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="#1f2328">Notes</text>
+<text x="60" y="1100" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">1. Inputs are active low (input_active_low: true): a DIN pulled to 0 V reads ON. Suits NPN / sinking sensors and dry contacts.</text>
+<text x="60" y="1124" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">2. * Inverted in software: DIN4, and product_in_vision_box on DIN5. product_is_cleared (DIN5 ON) means the box is empty.</text>
+<text x="60" y="1148" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">3. KG60 outputs are sinking: valve + to +24 V, valve − to its DOUT. Outputs are levels and stay where the last command left them.</text>
+<text x="60" y="1172" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">4. Changed from rev 0.2: top cover DOUT3 → DOUT4, bottom plate DOUT4 → DOUT5, air shower added on DOUT3; DIN4 is now the 2nd plate-up sensor;</text>
+<text x="78" y="1196" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">DIN5 is the product-presence receiver output. TBC on site: sensor types and wire colours, terminal and wire numbers.</text>
+</svg>

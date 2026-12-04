@@ -1,0 +1,40 @@
+kg60:
+  # --- Network ---
+  ip: "192.168.11.200"
+  port: 502
+  unit_id: 1
+
+  # --- Timing / command retries ---
+  timeout: 3
+  max_retries: 3
+  retry_delay: 1
+
+  # --- Background reconnection ---
+  reconnect_max_delay_s: 5
+
+  # --- Input behavior ---
+  input_active_low: true
+
+# --- Gentry / Vision signal mapping ---
+signals:
+  # Gentry -> Vision
+  inputs:
+    gantry_ready:
+      din: 0
+    gantry_input_product_completed:
+      din: 1
+    gantry_remove_product_completed:
+      din: 2
+    gantry_2nd_stage_arrived:
+      din: 3
+
+  # Vision -> Gentry
+  outputs:
+    gantry_input_product_request:
+      dout: 7
+    gantry_product_remove_request:
+      dout: 5
+    product_is_ng:
+      dout: 2
+    gantry_vision_first_stage_completed:
+      dout: 6

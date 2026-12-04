@@ -1,0 +1,48 @@
+kg60:
+  # --- Network ---
+  ip: "192.168.21.200"
+  port: 502
+  unit_id: 1
+
+  # --- Timing / command retries ---
+  timeout: 3
+  max_retries: 3
+  retry_delay: 1
+
+  # --- Background reconnection ---
+  reconnect_max_delay_s: 5
+
+  # --- Input behavior ---
+  input_active_low: true
+
+# --- Vision Box signal mapping ---
+signals:
+  inputs:
+    vision_box_cylinder_down:
+      din: 0
+    vision_box_cylinder_up:
+      din: 1
+    vision_box_cover_close:
+      din: 2
+    vision_box_cover_open:
+      din: 3
+
+  outputs:
+    vision_box_cylinder_down:
+      dout: 4
+      value: false
+    vision_box_cylinder_up:
+      dout: 4
+      value: true
+    vision_box_cover_close:
+      dout: 5
+      value: false
+    vision_box_cover_open:
+      dout: 5
+      value: true
+    vision_box_air_shower_on:
+      dout: 3
+      value: true
+    vision_box_air_shower_off:
+      dout: 3
+      value: false

@@ -1,0 +1,47 @@
+# PLC signal placement used only by kg60_gui.py.
+#
+# To move a signal to another channel, change ONLY its din/dout number.
+# Example:
+#   gantry_ready:
+#     din: 4
+#     name: "(비간섭 신호) Non-Interference Signal"
+#
+# The GUI layout, controller code, kg60-plc.yaml, and machine_io.py
+# do not need to be changed.
+
+plc:
+  # Gentry -> Vision
+  inputs:
+    gantry_ready:
+      din: 0
+      name: "(비간섭 신호) Non-Interference Signal"
+
+    gantry_input_product_completed:
+      din: 1
+      name: "(소재 투입 완료 신호) Material Input Completion Signal"
+
+    gantry_remove_product_completed:
+      din: 2
+      name: "(소재 배출 완료 신호) Material Discharge Completion Signal"
+
+    gantry_2nd_stage_arrived:
+      din: 3
+      name: "(비전 2차 작업 위치 도착 신호) Vision Secondary Work Location Arrival Signal"
+
+  # Vision -> Gentry
+  outputs:
+    gantry_input_product_request:
+      dout: 7
+      name: "(소재 투입 요청 신호) Material Input Request Signal"
+
+    gantry_product_remove_request:
+      dout: 5
+      name: "(소재 배출 요청 신호) Material Discharge Request Signal"
+
+    gantry_vision_first_stage_completed:
+      dout: 6
+      name: "(비전 1차 완료 신호) Vision First Completion Signal"
+
+    product_is_ng:
+      dout: 2
+      name: "(소재 배출 요청 NG 신호) Material Discharge Request NG Signal"

@@ -1,0 +1,279 @@
+# THE GANTRY LINK'S KG60 BOARD: four requests out, four acknowledges in.
+#
+# This is the whole conversation between this system and the gantry PLC. There
+# is no protocol and no register map — one wire per statement:
+#
+#   we assert                               they answer
+#   -------------------------------------   ------------------------------
+#   gantry_input_product_request         ->  gantry_input_product_completed
+#   gantry_vision_first_stage_completed  ->  gantry_2nd_stage_arrived
+#   gantry_product_remove_request        ->  gantry_remove_product_completed
+#   gantry_ng_product_remove_request     ->  gantry_remove_product_completed
+#                                        <-  gantry_ready  (non-interference)
+#
+# THE DISCHARGE IS ONE REQUEST IN TWO SHAPES, not two competing requests. Dout5
+# is what asks the gantry to take the block away and it is sent for EVERY part;
+# Dout2 says only WHICH ROUTE that block goes down, and is raised alongside
+# Dout5 for a bad one. Nothing is ever discharged by Dout2 on its own, which is
+# why there is no bare `product_is_ng` command at the bottom of this file.
+#
+# Read by `core/kg60_controller.py`, same class and same file shape as
+# `config/kg60_vision_box.yaml`. `kg60_plc:` in the run.yaml mode block picks
+# real / fake / off.
+#
+# The Korean names on these terminals are in
+# `kg60_controller/kg60-gui-signals.yaml`, which the standalone panel shows;
+# keep the Din/Dout numbers here in step with `kg60_controller/kg60-plc.yaml`.
+
+role: kg60_plc_controller
+
+# --- link -------------------------------------------------------------------
+# A DIFFERENT SUBNET from the vision box board. Both are unit 1 on port 502;
+# only the address distinguishes them, so check this line first when one board
+# answers for the other.
+ip: "192.168.11.200"
+port: 502
+unit_id: 1
+timeout: 3
+max_retries: 3
+retry_delay: 1
+reconnect_max_delay_s: 5
+input_active_low: true
+
+enabled: true
+strict: true
+
+# --- timing -----------------------------------------------------------------
+# HOW LONG EACH SIGNAL IS DRIVEN, AND HOW LONG ONE IS READ BEFORE IT IS
+# BELIEVED. This is the block that decides whether the two controllers actually
+# understand each other, and it is the one to change when the gantry "misses" a
+# request or when a cycle starts on the previous part's acknowledge.
+#
+# The gantry PLC runs its own scan. Everything below is stated in terms of that
+# scan time — call it T. Ask the PLC engineer for T before changing any of it.
+timing:
+  # HOW LONG A REQUEST IS HELD. Three shapes, and the gantry decides which:
+  #
+  #   0        LEVEL. The line is driven and left there. Right for a valve,
+  #            wrong for a request nobody ever takes back down.
+  #   0.4      MOMENTARY. Drive, hold, release. The shape an EDGE-DETECTING
+  #            PLC expects, and a request shorter than one scan T is one it
+  #            never sees. Shorten it only with a measured T in hand.
+  #   None     HELD UNTIL ANSWERED. Drive the line and KEEP driving it until
+  #            the acknowledge under `clears:` comes back, then release. This
+  #            is the shape for a gantry that SAMPLES THE LEVEL on its scan
+  #            rather than catching an edge, and for one whose scan is too
+  #            slow or too irregular for a fixed pulse to be certain to land.
+  #            `hold`, `null` and `~` all mean the same thing here.
+  #
+  # On `None` there is no lost request: the line stays up until the gantry has
+  # both seen it and answered. `ack_timeout_s` below WOULD be the backstop - a
+  # held line is dropped anyway when the answer never comes - but this file sets
+  # that to `none` too, on the PLC engineer's instruction, so nothing on this
+  # side ever decides by itself that the gantry has failed. What brings a held
+  # request down is then the gantry answering it, or a stop.
+  #
+  # A command with `pulse_s: None` and no `clears:` is refused at startup:
+  # nothing could ever release it.
+  pulse_s: None
+  # Quiet time before the same request line may be driven again. A release
+  # immediately followed by a re-assert inside one scan looks like no change at
+  # all. Must be at least one T.
+  command_gap_s: 0.2
+  # Pause after the pulse before the step returns, so the `wait_for:` that
+  # follows starts after the gantry has had the line, not during it.
+  settle_s: 0.05
+  # How often the four acknowledge lines are read. This is the latency between
+  # the gantry finishing and the next step starting.
+  poll_interval_s: 0.05
+  # How long an acknowledge must read the same before it is believed. 0 = the
+  # first read that shows it. These are PLC transistor outputs, not contacts,
+  # so there is no bounce to filter, and `clear_hold_s` below already keeps
+  # last cycle's answer out.
+  #
+  # A real read takes ~106 ms on this board, so the poll runs every ~156 ms
+  # whatever `poll_interval_s` says, and 0.1 here meant "the same on TWO reads".
+  # On 2026-10-02 13:52 and 2026-10-09 00:41 the gantry's load answer was up
+  # for one read only; it was thrown away, the load request stayed up, and the
+  # gantry put a second block on top of the first. Do not raise this again.
+  input_debounce_s: 0
+  # THE STALE-ACKNOWLEDGE GUARD, and the most important number here.
+  #
+  # When a command clears its own acknowledge state, the gantry has not seen
+  # the request yet and is still holding LAST cycle's answer high. Without a
+  # blanking window the poll re-latches it within one `poll_interval_s` and the
+  # `wait_for` right after the request passes instantly, on the previous part.
+  #
+  # MEASURED FROM THE MOMENT THE REQUEST GOES OUT, so it has to outlast the
+  # gantry's own reaction: one or two scans plus its logic. With a momentary
+  # `pulse_s` it must outlast that too (`pulse_s` + `settle_s` + the scans);
+  # with `pulse_s: None` there is no pulse length to cover, because the line is
+  # still up and comes down only once this window has already expired and the
+  # acknowledge has been believed. If a cycle ever runs a step early, this is
+  # the number that was too small.
+  #
+  # It also SETS THE FLOOR ON A HELD REQUEST: the answer cannot be believed
+  # before the blanking ends, so a held line stays up at least
+  # `clear_hold_s` + `input_debounce_s` however fast the gantry is.
+  clear_hold_s: 1.2
+  # No mechanism on this side, so nothing uses the timer path in real mode.
+  travel_s: 0.0
+  # HOW LONG TO WAIT FOR THE GANTRY. `none` means "however long it takes", and
+  # it is what the PLC engineer asked for.
+  #
+  # A timeout is a CLAIM THAT THE OTHER MACHINE HAS FAILED. This gantry serves
+  # more than this cell and can stall for minutes with nothing wrong, so making
+  # that claim on a number picked here stops a line that was working - and does
+  # worse than stop it, because dropping a request the gantry had not answered
+  # yet means the next cycle re-asserts a line that never went low and there is
+  # no edge for it to see.
+  #
+  # Two things read this, and `none` changes both:
+  #   * the `wait_for:` after a request never times out
+  #   * a request held with `pulse_s: None` is never dropped for being late
+  #
+  # It is not a wait with no way out: the emergency stop, an operator's stop and
+  # a board fault all still end it. And it is not the last word either - a
+  # `timeout_s:` on one step in run.yaml still wins, so a wait that genuinely
+  # must be bounded says so there, on its own step.
+  #
+  # A number of seconds still works, and `6000.0` is what this file used to say.
+  ack_timeout_s: none
+  # `fake` mode only: how long a bench "gantry" takes to answer a request.
+  ack_after_s: 1.0
+
+# --- terminals --------------------------------------------------------------
+# Outputs: vision -> gantry. Named after the statement they make.
+outputs:
+  product_is_ng: 2        # Dout2
+  gantry_product_remove_request: 5        # Dout5
+  gantry_vision_first_stage_completed: 6     # Dout6
+  gantry_input_product_request: 7            # Dout7
+
+# Inputs: gantry -> vision. The key IS the `wait_for:` name in run.yaml.
+#
+# `gantry_ready` is the non-interference signal: it is a LEVEL, true whenever
+# the gantry is clear of the box, and it is the one input here that is not an
+# answer to a request. It is never cleared by a command for that reason.
+inputs:
+  gantry_ready: 0                     # Din0  non-interference
+  gantry_input_product_completed: 1   # Din1  material loaded
+  gantry_remove_product_completed: 2  # Din2  material discharged
+  gantry_2nd_stage_arrived: 3         # Din3  at the second vision position
+
+# --- commands ---------------------------------------------------------------
+# Each key is a `command:` in run.yaml's `process:` or `decision_processing:`.
+#
+# All four are requests: a line is driven true — one under `output:`, or several
+# under `outputs:` — and `pulse_s` above says how long it stays driven, with
+# `None` there until the acknowledge arrives. None of them `sets:` anything —
+# an acknowledge is the gantry's to give, and the only thing that latches one is
+# the poll reading its input.
+#
+# What they do declare is `clears:`, and with a held pulse that list does two
+# jobs: it drops the previous cycle's acknowledge, and it is THE ANSWER THIS
+# REQUEST WAITS FOR. The line comes down when every state named there is back.
+#
+# The list here is the DEFAULT. A `clears:` on the run.yaml step that sends the
+# command replaces it for that send, and may name a state on the vision box
+# board — `decision_processing` does that, holding the discharge until
+# `product_is_cleared` instead of `gantry_remove_product_completed`.
+commands:
+  gantry_input_product_request:
+    output: gantry_input_product_request
+    value: true
+    clears: ["gantry_input_product_completed"]
+    description: "Ask the gantry to load a block into the box."
+
+  gantry_vision_first_stage_completed:
+    output: gantry_vision_first_stage_completed
+    value: true
+    clears: ["gantry_2nd_stage_arrived"]
+    description: >-
+      Tell the gantry the top and side pass is done. It moves the block to the
+      second vision position and answers with gantry_2nd_stage_arrived.
+
+  # THE TWO DISCHARGE REQUESTS. The only difference between them is Dout2, and
+  # both wait on the same acknowledge: the gantry answers "material discharged"
+  # whichever route it took the block down.
+  gantry_product_remove_request:
+    output: gantry_product_remove_request
+    value: true
+    clears: ["gantry_remove_product_completed"]
+    description: "Discharge, OK route: the request line alone, the NG flag low."
+
+  gantry_ng_product_remove_request:
+    # THE ORDER OF THESE TWO LINES IS THIS FILE'S TO DECIDE, and it is read.
+    # Lines are driven top to bottom and released bottom to top, so the flag
+    # rises BEFORE the request and falls AFTER it. There is therefore no scan
+    # of the gantry's in which Dout5 is up without Dout2 beside it - the one
+    # misreading that would send a bad block down the OK route.
+    outputs:
+      product_is_ng: true                  # Dout2  which route
+      gantry_product_remove_request: true  # Dout5  the request itself
+    clears: ["gantry_remove_product_completed"]
+    description: >-
+      Discharge, NG route: the NG flag and the discharge request asserted
+      together, held until the gantry answers, then dropped together.
+
+  # There is deliberately no `product_is_ng:` command of its own. Sent alone it
+  # asks for nothing - the gantry discharges on Dout5 - so with `pulse_s: hold`
+  # it would sit on Dout2 for `ack_timeout_s` waiting for an acknowledge no
+  # request had asked for, while the cycle waited on the same one.
+
+  # TAKING A REQUEST BACK. `releases:` names held requests of this board; the
+  # command writes nothing of its own, it drops their lines (in their own
+  # release order) and forgets them, exactly as an answer would have. Nothing
+  # happens if the request is not held any more.
+  #
+  # Sent by the `watchdog:` on `wait_for: gantry_input_product_completed` in
+  # run.yaml: the block is in the box but the answer was missed, and a load
+  # request left up is read by the gantry as "bring another block".
+  gantry_input_product_request_release:
+    releases: ["gantry_input_product_request"]
+    description: >-
+      Drop the load request without its answer, so the gantry is no longer
+      being asked for a block.
+  
+  gantry_vision_first_stage_completed_release:
+    releases: ["gantry_vision_first_stage_completed"]
+    description: >-
+      Drop the first-stage-completed signal without its answer, so the gantry is
+      no longer being told to move the block to the second vision position.
+
+# Nothing is latched at init: every state here belongs to the gantry, and the
+# first poll — one `poll_interval_s` after the link opens — says what is true.
+# Guessing `gantry_ready` here would let a cycle start against a gantry that is
+# still in the box.
+initial_states: []
+
+# What an emergency stop drives these outputs to.
+#
+# Every request line low. Unlike the vision box's valves, dropping these holds
+# nothing up — a request line is a statement, and the statement we want to be
+# making during a stop is "we are not asking for anything".
+safe_outputs:
+  gantry_input_product_request: false
+  gantry_product_remove_request: false
+  product_is_ng: false
+  gantry_vision_first_stage_completed: false
+
+# What every start drives these outputs to, the moment the link opens and before
+# any step runs.
+#
+# The board keeps its coils when this process stops or is killed, and a new run
+# only ever takes down a request IT raised. So a request the last run left up is
+# still being said to the gantry: on 2026-11-02 a run killed at 12:12:55 left
+# Dout6 (first stage done) up, the next run asked for a load at 12:16:31, and
+# the gantry, still reading "first stage done", came straight back for the block
+# and met the cover closing.
+#
+# Every request line low, in drive order, the NG flag last. A line found up is
+# logged as a WARNING with its name. Only on open: a reconnect mid-cycle keeps
+# the held request. Skipped by `--resume steps` when it rejoins an interrupted
+# cycle, which relies on the gantry still holding the old handshake.
+outputs_on_open:
+  gantry_input_product_request: false
+  gantry_vision_first_stage_completed: false
+  gantry_product_remove_request: false
+  product_is_ng: false

@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1250" viewBox="0 0 1600 1250">
+<rect x="0" y="0" width="1600" height="1250" fill="#ffffff"/>
+<text x="60" y="72" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" text-anchor="start" fill="#1f2328">KG60-PLC ↔ Gantry PLC handshake wiring</text>
+<text x="60" y="102" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="#6b7280">Rev 0.3 · 4 Dec 2026 · matches config/kg60_plc.yaml · prepared by Shams</text>
+<rect x="1130" y="44" width="410" height="196" rx="6" fill="#f7f8f9" stroke="#c9ced4" stroke-width="1.5"/>
+<text x="1146" y="72" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">Legend</text>
+<path d="M1148 100 H1200" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="105" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">+24 V DC</text>
+<path d="M1148 126 H1200" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="131" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">0 V / common (shared)</text>
+<path d="M1148 152 H1200" fill="none" stroke="#e07a1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="157" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">Vision → Gantry: KG60 DOUT (sinking)</text>
+<path d="M1148 178 H1200" fill="none" stroke="#1f6fd0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1214" y="183" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">Gantry → Vision: PLC DO → KG60 DIN</text>
+<path d="M1148 204 H1200" fill="none" stroke="#2e8b57" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<text x="1214" y="209" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">Ethernet · Modbus TCP</text>
+<circle cx="1174" cy="228" r="4.5" fill="#1f2328"/>
+<text x="1214" y="233" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">• joined     ⌒ crossing, not joined</text>
+<rect x="640" y="150" width="360" height="70" rx="4" fill="#eef2f7" stroke="#1f2328" stroke-width="2"/>
+<text x="820" y="180" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1f2328">Vision PC</text>
+<text x="820" y="204" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="normal" text-anchor="middle" fill="#1f2328">eno2np1 · 192.168.11.50</text>
+<path d="M820 220 V330" fill="none" stroke="#2e8b57" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+<text x="832" y="282" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#2e8b57">Ethernet · Modbus TCP 502</text>
+<rect x="640" y="330" width="360" height="620" rx="6" fill="#fdf3d8" stroke="#1f2328" stroke-width="2.5"/>
+<text x="820" y="556" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#1f2328">KG60-PLC</text>
+<text x="820" y="584" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="normal" text-anchor="middle" fill="#1f2328">KISAN KG60 [6050]</text>
+<text x="820" y="616" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="normal" text-anchor="middle" fill="#1f2328">192.168.11.200</text>
+<text x="820" y="636" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="normal" text-anchor="middle" fill="#1f2328">TCP 502 · unit 1</text>
+<text x="820" y="704" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="middle" fill="#6b7280">6 DIN, active low</text>
+<text x="820" y="722" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="middle" fill="#6b7280">8 DOUT, sinking</text>
+<circle cx="640" cy="370" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="375" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT7</text>
+<circle cx="640" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="435" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT6</text>
+<circle cx="640" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="495" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT5</text>
+<circle cx="640" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="555" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT4</text>
+<circle cx="640" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="615" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT3</text>
+<circle cx="640" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="675" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT2</text>
+<circle cx="640" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="735" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT1</text>
+<circle cx="640" cy="790" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="654" y="795" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">DOUT0</text>
+<circle cx="1000" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="435" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN5</text>
+<circle cx="1000" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="495" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN4</text>
+<circle cx="1000" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="555" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN3</text>
+<circle cx="1000" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="615" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN2</text>
+<circle cx="1000" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="675" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN1</text>
+<circle cx="1000" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="735" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">DIN0</text>
+<circle cx="1000" cy="790" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="986" y="795" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="end" fill="#1f2328">COM</text>
+<circle cx="760" cy="950" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="760" y="936" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="middle" fill="#1f2328">VCC</text>
+<circle cx="880" cy="950" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="880" y="936" font-family="Consolas, 'Courier New', monospace" font-size="14" font-weight="bold" text-anchor="middle" fill="#1f2328">GND</text>
+<text x="626" y="555" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="615" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="735" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="626" y="795" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="end" fill="#6b7280" font-style="italic">spare</text>
+<text x="1014" y="435" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#6b7280" font-style="italic">spare</text>
+<text x="1014" y="495" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#6b7280" font-style="italic">spare</text>
+<path d="M140 1000 H760" fill="none" stroke="#d32f2f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M290 1025 H1315" fill="none" stroke="#1f2328" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="154" y="990" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#d32f2f">+24 V</text>
+<text x="1090" y="1047" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">0 V / common, shared with the Gantry PLC</text>
+<rect x="100" y="860" width="230" height="70" rx="4" fill="#fbe5df" stroke="#1f2328" stroke-width="2"/>
+<text x="215" y="890" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">24 V DC power supply</text>
+<text x="140" y="918" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#d32f2f">+</text>
+<text x="290" y="918" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" text-anchor="middle" fill="#1f2328">−</text>
+<path d="M140 930 V1000" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="140" cy="1000" r="4.5" fill="#d32f2f"/>
+<path d="M290 930 V994 a6 6 0 0 1 0 12 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="290" cy="1025" r="4.5" fill="#1f2328"/>
+<path d="M760 950 V1000" fill="none" stroke="#d32f2f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="760" cy="1000" r="4.5" fill="#d32f2f"/>
+<path d="M880 950 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="880" cy="1025" r="4.5" fill="#1f2328"/>
+<path d="M1000 790 H1050 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1050" cy="1025" r="4.5" fill="#1f2328"/>
+<text x="1058" y="820" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">input common</text>
+<rect x="70" y="318" width="400" height="432" rx="8" fill="#f4f7fb" stroke="#8a97a8" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="70" y="306" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#6b7280">Gantry PLC · inputs (DI)</text>
+<rect x="92" y="346" width="356" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="106" y="367" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DI · Input Product Request</text>
+<text x="106" y="386" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_input_product_request</text>
+<path d="M448 370 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="448" cy="370" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="370" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="478" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">held until DIN1</text>
+<rect x="92" y="406" width="356" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="106" y="427" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DI · Vision 1st Stage Done</text>
+<text x="106" y="446" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_vision_first_stage_completed</text>
+<path d="M448 430 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="448" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="430" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="478" y="422" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">held until DIN3</text>
+<rect x="92" y="466" width="356" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="106" y="487" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DI · Product Remove Request</text>
+<text x="106" y="506" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_product_remove_request</text>
+<path d="M448 490 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="448" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="490" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="478" y="482" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">every product</text>
+<rect x="92" y="646" width="356" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="106" y="667" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DI · Product Is NG</text>
+<text x="106" y="686" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">product_is_ng</text>
+<path d="M448 670 H640" fill="none" stroke="#e07a1f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="448" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="640" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="478" y="662" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">only with DOUT5</text>
+<rect x="92" y="702" width="356" height="36" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="106" y="726" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">PLC 0 V / I/O COM</text>
+<circle cx="448" cy="720" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M448 720 H520 V994 a6 6 0 0 1 0 12 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="520" cy="1025" r="4.5" fill="#1f2328"/>
+<rect x="1150" y="512" width="350" height="300" rx="8" fill="#f4f7fb" stroke="#8a97a8" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1150" y="500" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#6b7280">Gantry PLC · outputs (DO)</text>
+<rect x="1170" y="526" width="310" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1184" y="547" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DO · 2nd Stage Arrived</text>
+<text x="1184" y="566" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_2nd_stage_arrived</text>
+<path d="M1000 550 H1170" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1170" cy="550" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1030" y="542" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">answers DOUT6</text>
+<rect x="1170" y="586" width="310" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1184" y="607" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DO · Remove Product Done</text>
+<text x="1184" y="626" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_remove_product_completed</text>
+<path d="M1000 610 H1170" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1170" cy="610" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1030" y="602" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">answers DOUT5 *</text>
+<rect x="1170" y="646" width="310" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1184" y="667" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DO · Input Product Done</text>
+<text x="1184" y="686" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_input_product_completed</text>
+<path d="M1000 670 H1170" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1170" cy="670" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1030" y="662" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">answers DOUT7</text>
+<rect x="1170" y="706" width="310" height="48" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1184" y="727" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" text-anchor="start" fill="#1f2328">DO · Gantry Ready</text>
+<text x="1184" y="746" font-family="Consolas, 'Courier New', monospace" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">gantry_ready</text>
+<path d="M1000 730 H1170" fill="none" stroke="#1f6fd0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<circle cx="1170" cy="730" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1030" y="722" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#6b7280">not checked *</text>
+<rect x="1170" y="762" width="310" height="36" rx="4" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<text x="1184" y="786" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="start" fill="#1f2328">PLC 0 V / I/O COM</text>
+<circle cx="1315" cy="798" r="5" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+<path d="M1315 798 V1025" fill="none" stroke="#1f2328" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1315" cy="1025" r="4.5" fill="#1f2328"/>
+<text x="60" y="1074" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="#1f2328">Notes</text>
+<text x="60" y="1102" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">1. Requests are held levels: a DOUT stays ON until its answer is read (DOUT7 → DIN1, DOUT6 → DIN3). An answer is ignored for the first 1.2 s;</text>
+<text x="78" y="1126" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">the line is OFF for at least 0.2 s before it is raised again. There is no timeout: only the answer, a watchdog (12 s load, 10 s 2nd stage) or a stop drops it.</text>
+<text x="60" y="1150" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">2. DOUT2 (NG) is only ever ON together with DOUT5: ON before it, OFF after it. DOUT5 alone sends the product down the OK route.</text>
+<text x="60" y="1174" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">3. * DIN2 is still the configured answer to DOUT5, but the cycle releases DOUT5 on the Vision Box product sensor (KG60-BOX DIN5). DIN0 is wired, not checked.</text>
+<text x="60" y="1198" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">4. KG60 inputs are active low: a PLC output must pull its DIN to 0 V to read ON. KG60 outputs switch to 0 V (sinking). Wire directly only if the PLC I/O is</text>
+<text x="78" y="1222" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="#1f2328">sink/source compatible, otherwise use an interface relay. All four DOUTs go OFF at software start and at an emergency stop. TBC: PLC terminals, wire numbers.</text>
+</svg>
