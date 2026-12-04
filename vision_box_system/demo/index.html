@@ -687,6 +687,16 @@ function togglePane(k,on,save=true){
 document.querySelectorAll('.pt[data-pane]').forEach(b=>b.addEventListener('click',()=>{ if(!b.disabled) togglePane(b.dataset.pane,false); }));
 try{ const sv=JSON.parse(localStorage.getItem('vbShow')||'null'); if(sv&&Object.keys(PANES).some(k=>sv[k]!==false)) for(const k in PANES) appEl.classList.toggle(PANES[k][0],sv[k]===false); }catch(_){}
 layoutPanes();
+/* URL options for links and embeds: ?t=48&cam=cell|box|gantry|kg60&show=3d,video,io&labels=0&theme=dark|light */
+const QS=new URLSearchParams(location.search);
+if(/^(dark|light)$/.test(QS.get('theme')||'')){ document.documentElement.dataset.theme=QS.get('theme'); applyTheme(); }
+if(QS.has('show')){ const want=QS.get('show').split(',').filter(k=>k in PANES);
+  if(want.length){ for(const k in PANES) appEl.classList.toggle(PANES[k][0],!want.includes(k)); layoutPanes(); } }
+if(QS.get('labels')==='0') $('lblToggle').click();
+if(QS.has('cam')){ const b=document.querySelector(`#cams button[data-v="${QS.get('cam')}"]`);
+  if(b){ b.click(); const c=CAMS[b.dataset.v]; if(c){ camera.position.set(...c.p); controls.target.set(...c.t); } } }
+if(QS.has('t')){ const t0=Math.max(0,+QS.get('t')||0); fallbackT=t0;
+  if(vid.readyState>=1) seek(t0); else vid.addEventListener('loadedmetadata',()=>seek(t0),{once:true}); }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
