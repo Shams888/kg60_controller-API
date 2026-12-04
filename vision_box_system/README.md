@@ -17,7 +17,8 @@ Wiring diagrams for both boards (rev 0.3, matching those configs) are in
 plays in sync with real CCTV footage of the cell (`demo/vision-box-cctv.mp4`),
 with every KG60-BOX and KG60-PLC signal shown live as LEDs and waveforms. The
 video drives the clock: play, pause, scrub or change speed and the 3D cell and
-the I/O follow. Signal timing is reconstructed from the configured cycle and
+the I/O follow. The Show buttons hide or bring back the 3D view, the
+video or the signals. Signal timing is reconstructed from the configured cycle and
 matched to the video by eye; it is not a recorded log.
 
 ## What is here
